@@ -1,0 +1,11 @@
+[package]
+name = "abiprobe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Stands alone: not part of Harper's workspace.
+[workspace]
+
+[build-dependencies]
+cc = "1"

@@ -1,0 +1,196 @@
+diff --git a/harper-cli/src/annotate.rs b/harper-cli/src/annotate.rs
+index fe8fc69c..c6a05f84 100644
+--- a/harper-cli/src/annotate.rs
++++ b/harper-cli/src/annotate.rs
+@@ -98,6 +98,7 @@ impl AnnotationType {
+             ReportKind::Custom(report_title, Color::Blue),
+             (input_identifier, 0..0),
+         )
++        .with_config(crate::platform::report_config())
+         .with_labels(Annotation::iter_labels_from_document(
+             *self,
+             doc,
+diff --git a/harper-cli/src/lint.rs b/harper-cli/src/lint.rs
+index 00620dc8..790c673b 100644
+--- a/harper-cli/src/lint.rs
++++ b/harper-cli/src/lint.rs
+@@ -442,7 +442,11 @@ fn final_report(
+             let ansi_prefix = format!("\x1b[38;2;{r};{g};{b}m");
+             (
+                 Some(ansi_prefix),
+-                format!("«« {} {}·{} »»", ele.1, ele.0.0, ele.0.1),
++                if crate::platform::plain_text() {
++                    format!("<< {} {}.{} >>", ele.1, ele.0.0, ele.0.1)
++                } else {
++                    format!("«« {} {}·{} »»", ele.1, ele.0.0, ele.0.1)
++                },
+             )
+         })
+         .collect();
+@@ -494,7 +498,11 @@ fn final_report(
+                 variants.into_iter().map(move |(spelling, c)| {
+                     (
+                         Some(ansi_color.clone()),
+-                        format!("(\u{201c}{spelling}\u{201d}: {c})"),
++                        if crate::platform::plain_text() {
++                            format!("(\"{spelling}\": {c})")
++                        } else {
++                            format!("(\u{201c}{spelling}\u{201d}: {c})")
++                        },
+                     )
+                 })
+             })
+diff --git a/harper-cli/src/lint_reporter.rs b/harper-cli/src/lint_reporter.rs
+index 054cb7a3..baba83b0 100644
+--- a/harper-cli/src/lint_reporter.rs
++++ b/harper-cli/src/lint_reporter.rs
+@@ -95,7 +95,8 @@ pub fn single_input_report(
+         let input_identifier = input.input.get_identifier();
+ 
+         if lint_count_after != 0 {
+-            let mut report_builder = Report::build(ReportKind::Advice, (&input_identifier, 0..0));
++            let mut report_builder = Report::build(ReportKind::Advice, (&input_identifier, 0..0))
++                .with_config(crate::platform::report_config());
+ 
+             for (rule_name, lints) in named_lints {
+                 for lint in lints {
+diff --git a/harper-cli/src/main.rs b/harper-cli/src/main.rs
+index e3d5c08d..1b793db1 100644
+--- a/harper-cli/src/main.rs
++++ b/harper-cli/src/main.rs
+@@ -12,7 +12,6 @@ use anyhow::anyhow;
+ use ariadne::{Color, Label, Report, ReportKind, Source};
+ use clap::{CommandFactory, Parser, ValueHint};
+ use clap_complete::{Shell, generate};
+-use dirs::{config_dir, data_local_dir};
+ use hashbrown::HashMap;
+ use serde::Serialize;
+ use serde_json::Value;
+@@ -37,6 +36,7 @@ mod input;
+ mod lint;
+ mod lint_engine;
+ mod lint_reporter;
++mod platform;
+ 
+ use crate::lint::{OutputFormat, lint};
+ 
+@@ -85,10 +85,10 @@ enum Args {
+         #[arg(short, long, default_value = "us")]
+         dialect: String,
+         /// Path to the user dictionary.
+-        #[arg(short, long, default_value = config_dir().unwrap().join("harper-ls/dictionary.txt").into_os_string(), value_hint = ValueHint::FilePath)]
++        #[arg(short, long, default_value = platform::default_user_dict_path(), value_hint = ValueHint::FilePath)]
+         user_dict_path: PathBuf,
+         /// Path to the directory for file-local dictionaries.
+-        #[arg(short, long, default_value = data_local_dir().unwrap().join("harper-ls/file_dictionaries/").into_os_string(), value_hint = ValueHint::FilePath)]
++        #[arg(short, long, default_value = platform::default_file_dict_path(), value_hint = ValueHint::FilePath)]
+         file_dict_path: PathBuf,
+         /// Path to a Weirpack file to load. May be supplied multiple times.
+         #[arg(long, value_name = "WEIRPACK")]
+@@ -292,7 +292,8 @@ enum Args {
+ fn main() -> anyhow::Result<()> {
+     let cli = Cli::parse();
+ 
+-    let color = !cli.no_color && std::env::var("NO_COLOR").is_err();
++    let color =
++        !cli.no_color && std::env::var("NO_COLOR").is_err() && !platform::plain_text();
+     if !color {
+         yansi::disable();
+     }
+@@ -371,7 +372,8 @@ fn main() -> anyhow::Result<()> {
+             let mut report_builder = Report::build(
+                 ReportKind::Custom("Spans", primary_color),
+                 (&input_identifier, 0..0),
+-            );
++            )
++            .with_config(platform::report_config());
+             let mut color = primary_color;
+ 
+             for token in doc.tokens().filter(|t| {
+@@ -1061,6 +1063,9 @@ fn main() -> anyhow::Result<()> {
+ 
+                 if color {
+                     print!("\x1b[33m{}\x1b[0m", txt);
++                } else if platform::plain_text() {
++                    // Without colour the phrases would not show at all.
++                    print!("[{}]", txt);
+                 } else {
+                     print!("{}", txt);
+                 }
+diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
+new file mode 100644
+index 00000000..d2bf628b
+--- /dev/null
++++ b/harper-cli/src/platform.rs
+@@ -0,0 +1,71 @@
++//! Differences between the platforms `harper-cli` runs on.
++//!
++//! AmigaOS has no home directory, and its console shows neither UTF-8 nor
++//! 24-bit colour, so it gets its own default paths and plain ASCII output.
++
++use std::ffi::OsString;
++
++use ariadne::Config;
++
++/// Whether output is limited to ASCII without colour. Always on AmigaOS;
++/// elsewhere when `HARPER_PLAIN_TEXT` is set, to compare output with it.
++pub fn plain_text() -> bool {
++    cfg!(target_os = "amigaos") || std::env::var_os("HARPER_PLAIN_TEXT").is_some()
++}
++
++/// The default path of the user dictionary.
++#[cfg(not(target_os = "amigaos"))]
++pub fn default_user_dict_path() -> OsString {
++    dirs::config_dir()
++        .unwrap()
++        .join("harper-ls/dictionary.txt")
++        .into_os_string()
++}
++
++/// The default path of the directory for file-local dictionaries.
++#[cfg(not(target_os = "amigaos"))]
++pub fn default_file_dict_path() -> OsString {
++    dirs::data_local_dir()
++        .unwrap()
++        .join("harper-ls/file_dictionaries/")
++        .into_os_string()
++}
++
++/// The default path of the user dictionary: with the saved settings.
++#[cfg(target_os = "amigaos")]
++pub fn default_user_dict_path() -> OsString {
++    OsString::from("ENVARC:Harper/dictionary.txt")
++}
++
++/// The default path of the directory for file-local dictionaries.
++#[cfg(target_os = "amigaos")]
++pub fn default_file_dict_path() -> OsString {
++    OsString::from("ENVARC:Harper/file_dictionaries/")
++}
++
++/// How reports are drawn.
++pub fn report_config() -> Config {
++    if plain_text() {
++        Config::default()
++            .with_char_set(ariadne::CharSet::Ascii)
++            .with_color(false)
++    } else {
++        Config::default()
++    }
++}
++
++/// The version string the AmigaOS `Version` command shows.
++#[cfg(target_os = "amigaos")]
++#[used]
++static VERSION_COOKIE: &str = concat!(
++    "\0$VER: harper-cli ",
++    env!("CARGO_PKG_VERSION"),
++    " (",
++    env!("HARPER_BUILD_DATE"),
++    ")\0"
++);
++
++/// The stack the AmigaOS Shell gives the program when it starts.
++#[cfg(target_os = "amigaos")]
++#[used]
++static STACK_COOKIE: &str = "\0$STACK:2097152\0";

@@ -1,0 +1,12 @@
+[package]
+name = "tsprobe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Stands alone: not part of Harper's workspace.
+[workspace]
+
+[dependencies]
+tree-sitter = "=0.25.10"
+tree-sitter-c = "=0.24.2"

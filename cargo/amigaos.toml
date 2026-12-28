@@ -1,0 +1,38 @@
+# Cargo settings for building Harper (the `harper/` submodule) for AmigaOS 4.
+# tools/build.sh passes this file with `cargo --config`. It is not named
+# .cargo/config.toml, so that a host build in `harper/` does not pick it up.
+# Relative paths here are relative to the repository root.
+
+[build]
+target = "powerpc-unknown-amigaos"
+
+[target.powerpc-unknown-amigaos]
+# ppc-amigaos-gcc with clib4: the installed one, else the one in the Docker image.
+linker = "amigaos4/tools/ppc-amigaos-gcc"
+
+[env]
+# C code in dependencies (tree-sitter and its grammars) is built by cc-rs.
+# Without -mcrt=clib4 it is compiled against newlib. clib4 has <endian.h>,
+# which tree-sitter only uses when told so.
+CC_powerpc_unknown_amigaos = { value = "amigaos4/tools/ppc-amigaos-gcc", relative = true }
+#
+# -maix-struct-return: rustc for this target returns every struct through a
+# hidden pointer, but ppc-amigaos-gcc returns structs of up to 8 bytes in
+# r3/r4 (-msvr4-struct-return). Until the compiler is fixed, the C code that
+# Rust calls is built rustc's way. It must not call C library functions that
+# return such structs (div, ldiv); tree-sitter does not.
+CFLAGS_powerpc_unknown_amigaos = "-mcrt=clib4 -DHAVE_ENDIAN_H -maix-struct-return"
+
+[profile.release]
+# Not `true` or "symbols": --strip-all makes a file AmigaOS will not load.
+strip = "debuginfo"
+
+# Crates that do not know powerpc-unknown-amigaos. See patches/README.md.
+[patch.crates-io]
+libc = { path = "patches/libc" }
+getrandom02 = { path = "patches/getrandom-0.2.17", package = "getrandom" }
+getrandom03 = { path = "patches/getrandom-0.3.4", package = "getrandom" }
+getrandom04 = { path = "patches/getrandom-0.4.3", package = "getrandom" }
+burn-core = { path = "patches/burn-core-0.19.1" }
+cubecl-common = { path = "patches/cubecl-common-0.8.1" }
+typst-timing = { path = "patches/typst-timing-0.14.2" }
