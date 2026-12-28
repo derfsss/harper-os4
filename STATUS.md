@@ -16,7 +16,7 @@ Edition, clib4.library 2.6. Not yet run on a real Amiga.
 
 | Problem | State |
 |---|---|
-| A program started without an error stream cannot create threads (clib4 issue 647); `lint` then ends with return code 20. | Open in clib4. Start it from a Shell, or with `*>file`. |
+| A program started without an error stream cannot create threads; `lint` then ends with return code 20 (clib4 issue 647, closed). | The fault is in the pthread code linked into the program from the clib4 2.5 SDK of the compiler image; SDK 2.6 has the fix. Not relinked yet. Until then start it from a Shell, or with `*>file`. |
 | rustc returns structs of up to 8 bytes differently from ppc-amigaos-gcc. | Fix proposed for the compiler (derfsss/rust, branch `amigaos-small-struct-return`). Until the toolchain has it, the C code is built with `-maix-struct-return` (`cargo/amigaos.toml`). |
 | The executable is 66 MB (dictionary, models and 30 tree-sitter grammars) and takes about 20 s per command on QEMU. | Not looked into. |
 

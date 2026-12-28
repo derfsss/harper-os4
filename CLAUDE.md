@@ -26,8 +26,11 @@ as a polished Shell command first. Private repo derfsss/harper-os4.
 ## Facts that cost time
 
 - Without an error stream `pthread_create` fails with EAGAIN (clib4 issue
-  #647): `lint` then dies in rayon's thread pool, exit 20, "freed signals
-  00000001". A DevHub run has none: add `*>file` to the command.
+  #647, closed): `lint` then dies in rayon's thread pool, exit 20, "freed
+  signals 00000001". The code is in `libpthread.a`, linked into the program
+  from the compiler image's clib4 SDK (2.5 in os4-gcc15-3.6.1); a newer
+  clib4.library does not change it, only relinking against SDK 2.6 does.
+  A DevHub run has no error stream: add `*>file` to the command.
   `--no-parallel` does not avoid the pool.
 - cc-rs does not pass `-mcrt=clib4`: without the `CFLAGS` in
   `cargo/amigaos.toml` the C code is compiled against newlib.
