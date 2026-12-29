@@ -2,8 +2,13 @@
 
 The AmigaOS 4 port of Automattic's Harper. Goal (user, 2026-12-28): `harper-cli`
 as a polished Shell command first; then (user, 2026-12-29) the full port,
-which added `harper-ls`. Private repo derfsss/harper-os4. Released: 1.9;
-later work is local until the user says to push.
+which added `harper-ls`; then (user, 2026-12-29) the AmigaOS features:
+`resident/` is `Harper`, the engine kept in memory behind an ARexx port, a
+commodity and a window, built on rust-amigaos4-crate's branch
+`harper-features` (local, unpushed; merged with the user at the end). A
+dictionary cache comes after the features work. Private repo
+derfsss/harper-os4. Released: 1.9; later work is local until the user says
+to push.
 
 ## Rules
 
@@ -55,5 +60,14 @@ later work is local until the user says to push.
   waits for the answer to its `workspace/configuration` request (id 0).
 - With the PC under load a release build takes 25 minutes and cargo's lines
   do not reach a redirected log until the end.
+- `Harper` is built with `tools/build.sh resident` (and `resident-host`);
+  do not run a test of `<out>/host/Harper` while it builds: the copy fails
+  with "Text file busy".
+- ARexx: `CALL` sets `RESULT` too, so a script keeps a command's result
+  before it calls a function. A ReadArgs value with spaces is
+  `KEY="a b"`, not `"KEY=a b"` (DOS error 118).
+- A std program started from Workbench has no arguments
+  (`std::env::args().len() == 0`), and its first print opens a console.
+- In a DevHub run the error stream goes where standard output goes.
 - A new Harper release: move the submodule, `tools/build.sh lock`, check that
   the versions in `patches/` still match `Cargo.lock.amigaos`.
