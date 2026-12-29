@@ -199,10 +199,17 @@ index 054cb7a3..70dc7140 100644
      }
  
 diff --git a/harper-cli/src/main.rs b/harper-cli/src/main.rs
-index e3d5c08d..fb6e7aa6 100644
+index e3d5c08d..6af74115 100644
 --- a/harper-cli/src/main.rs
 +++ b/harper-cli/src/main.rs
-@@ -12,7 +12,6 @@ use anyhow::anyhow;
+@@ -5,14 +5,12 @@ use std::{
+     fs::{self, File},
+     io::{self, BufReader},
+     path::PathBuf,
+-    process,
+ };
+ 
+ use anyhow::anyhow;
  use ariadne::{Color, Label, Report, ReportKind, Source};
  use clap::{CommandFactory, Parser, ValueHint};
  use clap_complete::{Shell, generate};
@@ -210,7 +217,7 @@ index e3d5c08d..fb6e7aa6 100644
  use hashbrown::HashMap;
  use serde::Serialize;
  use serde_json::Value;
-@@ -30,6 +29,21 @@ use harper_core::{
+@@ -30,6 +28,21 @@ use harper_core::{
  use harper_pos_utils::{BrillChunker, BrillTagger, BurnChunkerCpu};
  use harper_stats::Stats;
  
@@ -232,7 +239,7 @@ index e3d5c08d..fb6e7aa6 100644
  mod annotate;
  #[cfg(feature = "training")]
  mod context_ranker_data;
-@@ -37,6 +51,7 @@ mod input;
+@@ -37,6 +50,7 @@ mod input;
  mod lint;
  mod lint_engine;
  mod lint_reporter;
@@ -240,7 +247,7 @@ index e3d5c08d..fb6e7aa6 100644
  
  use crate::lint::{OutputFormat, lint};
  
-@@ -85,10 +100,10 @@ enum Args {
+@@ -85,10 +99,10 @@ enum Args {
          #[arg(short, long, default_value = "us")]
          dialect: String,
          /// Path to the user dictionary.
@@ -253,11 +260,17 @@ index e3d5c08d..fb6e7aa6 100644
          file_dict_path: PathBuf,
          /// Path to a Weirpack file to load. May be supplied multiple times.
          #[arg(long, value_name = "WEIRPACK")]
-@@ -290,9 +305,10 @@ enum Args {
+@@ -290,9 +304,16 @@ enum Args {
  }
  
  fn main() -> anyhow::Result<()> {
 -    let cli = Cli::parse();
++    let result = run();
++    platform::flush_stdout();
++    result
++}
++
++fn run() -> anyhow::Result<()> {
 +    let cli = Cli::parse_from(platform::args());
  
 -    let color = !cli.no_color && std::env::var("NO_COLOR").is_err();
@@ -266,7 +279,7 @@ index e3d5c08d..fb6e7aa6 100644
      if !color {
          yansi::disable();
      }
-@@ -347,7 +363,7 @@ fn main() -> anyhow::Result<()> {
+@@ -347,7 +368,7 @@ fn main() -> anyhow::Result<()> {
              let (doc, _) = input.load(markdown_options, &curated_dictionary)?;
  
              for token in doc.tokens() {
@@ -275,7 +288,7 @@ index e3d5c08d..fb6e7aa6 100644
                  println!("{json}");
              }
  
-@@ -371,7 +387,8 @@ fn main() -> anyhow::Result<()> {
+@@ -371,7 +392,8 @@ fn main() -> anyhow::Result<()> {
              let mut report_builder = Report::build(
                  ReportKind::Custom("Spans", primary_color),
                  (&input_identifier, 0..0),
@@ -285,7 +298,7 @@ index e3d5c08d..fb6e7aa6 100644
              let mut color = primary_color;
  
              for token in doc.tokens().filter(|t| {
-@@ -397,7 +414,7 @@ fn main() -> anyhow::Result<()> {
+@@ -397,7 +419,7 @@ fn main() -> anyhow::Result<()> {
              }
  
              let report = report_builder.finish();
@@ -294,7 +307,7 @@ index e3d5c08d..fb6e7aa6 100644
  
              Ok(())
          }
-@@ -433,7 +450,7 @@ fn main() -> anyhow::Result<()> {
+@@ -433,7 +455,7 @@ fn main() -> anyhow::Result<()> {
                          &[]
                      }),
                  )
@@ -303,7 +316,7 @@ index e3d5c08d..fb6e7aa6 100644
  
              Ok(())
          }
-@@ -480,7 +497,7 @@ fn main() -> anyhow::Result<()> {
+@@ -480,7 +502,7 @@ fn main() -> anyhow::Result<()> {
                  );
  
                  let json = brief.then(String::new).unwrap_or_else(|| {
@@ -312,7 +325,7 @@ index e3d5c08d..fb6e7aa6 100644
                  });
                  println!("{}: {} {}{}", word, flags, emojis, json);
              }
-@@ -590,7 +607,7 @@ fn main() -> anyhow::Result<()> {
+@@ -590,7 +612,7 @@ fn main() -> anyhow::Result<()> {
                  );
              }
  
@@ -321,7 +334,16 @@ index e3d5c08d..fb6e7aa6 100644
  
              Ok(())
          }
-@@ -1061,6 +1078,9 @@ fn main() -> anyhow::Result<()> {
+@@ -939,7 +961,7 @@ fn main() -> anyhow::Result<()> {
+                 if unused_flag_total > 0 {
+                     eprintln!("  - {} unused flags found", unused_flag_total);
+                 }
+-                std::process::exit(1);
++                platform::exit(1);
+             }
+ 
+             Ok(())
+@@ -1061,6 +1083,9 @@ fn main() -> anyhow::Result<()> {
  
                  if color {
                      print!("\x1b[33m{}\x1b[0m", txt);
@@ -331,7 +353,7 @@ index e3d5c08d..fb6e7aa6 100644
                  } else {
                      print!("{}", txt);
                  }
-@@ -1083,7 +1103,7 @@ fn main() -> anyhow::Result<()> {
+@@ -1083,7 +1108,7 @@ fn main() -> anyhow::Result<()> {
              Ok(())
          }
          Args::Test { input } => {
@@ -340,12 +362,30 @@ index e3d5c08d..fb6e7aa6 100644
              let mut linter = WeirLinter::new(&weir_file)?;
  
              let failing_tests = linter.run_tests();
+@@ -1093,7 +1118,7 @@ fn main() -> anyhow::Result<()> {
+                 Ok(())
+             } else {
+                 eprintln!("{:?}", failing_tests);
+-                process::exit(1);
++                platform::exit(1);
+             }
+         }
+         Args::GetCorrectCapitalizationOf { word } => {
+@@ -1105,7 +1130,7 @@ fn main() -> anyhow::Result<()> {
+                 println!("{correct_word}");
+             } else {
+                 eprintln!("No correct capitalization found for '{word}'");
+-                process::exit(1);
++                platform::exit(1);
+             }
+             Ok(())
+         }
 diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
 new file mode 100644
-index 00000000..5e514601
+index 00000000..c1c073a3
 --- /dev/null
 +++ b/harper-cli/src/platform.rs
-@@ -0,0 +1,441 @@
+@@ -0,0 +1,484 @@
 +//! Differences between the platforms `harper-cli` runs on.
 +//!
 +//! AmigaOS has no home directory, and its console shows neither UTF-8 nor
@@ -423,10 +463,7 @@ index 00000000..5e514601
 +/// can tell it from a failure (20) with `IF WARN`.
 +#[cfg(target_os = "amigaos")]
 +pub fn lints_found() -> anyhow::Result<()> {
-+    use std::io::Write;
-+
-+    let _ = std::io::stdout().flush();
-+    std::process::exit(5);
++    exit(5);
 +}
 +
 +#[cfg(not(target_os = "amigaos"))]
@@ -688,6 +725,40 @@ index 00000000..5e514601
 +    out
 +}
 +
++/// Output for a file or a pipe is collected and written in large pieces: std
++/// writes standard output line by line, which takes minutes for a long list
++/// on an AmigaOS disk.
++const BUFFER_SIZE: usize = 32 * 1024;
++static BUFFER: std::sync::Mutex<Vec<u8>> = std::sync::Mutex::new(Vec::new());
++
++/// Whether standard output is collected: in plain-text mode, when it is not
++/// a console.
++fn buffered() -> bool {
++    use std::io::IsTerminal;
++    use std::sync::OnceLock;
++
++    static BUFFERED: OnceLock<bool> = OnceLock::new();
++    *BUFFERED.get_or_init(|| plain_text() && !std::io::stdout().is_terminal())
++}
++
++/// Writes what is still collected for standard output. Call it before the
++/// program ends.
++pub fn flush_stdout() {
++    use std::io::Write;
++
++    let mut buffer = BUFFER.lock().unwrap_or_else(|err| err.into_inner());
++    let mut stdout = std::io::stdout().lock();
++    let _ = stdout.write_all(&buffer);
++    let _ = stdout.flush();
++    buffer.clear();
++}
++
++/// Ends the program with a return code, after writing collected output.
++pub fn exit(code: i32) -> ! {
++    flush_stdout();
++    std::process::exit(code);
++}
++
 +/// Standard output or standard error. In plain-text mode the text is
 +/// converted with [`console_bytes`].
 +pub struct Console {
@@ -717,10 +788,21 @@ index 00000000..5e514601
 +        use std::io::Write;
 +
 +        if self.err {
-+            std::io::stderr().lock().write_all(bytes)
-+        } else {
-+            std::io::stdout().lock().write_all(bytes)
++            // Keep the order of the two streams when both go to one place.
++            flush_stdout();
++            return std::io::stderr().lock().write_all(bytes);
 +        }
++        if !buffered() {
++            return std::io::stdout().lock().write_all(bytes);
++        }
++        let mut buffer = BUFFER.lock().unwrap_or_else(|err| err.into_inner());
++        buffer.extend_from_slice(bytes);
++        if buffer.len() >= BUFFER_SIZE {
++            let result = std::io::stdout().lock().write_all(&buffer);
++            buffer.clear();
++            return result;
++        }
++        Ok(())
 +    }
 +
 +    /// Writes formatted text. Like `println!`, it panics if that fails.
@@ -760,7 +842,8 @@ index 00000000..5e514601
 +        if self.err {
 +            std::io::stderr().flush()
 +        } else {
-+            std::io::stdout().flush()
++            flush_stdout();
++            Ok(())
 +        }
 +    }
 +}
@@ -787,3 +870,95 @@ index 00000000..5e514601
 +        assert_eq!(console_bytes("\u{1f4e6}\u{4eba}"), b"??");
 +    }
 +}
+diff --git a/harper-ls/src/config.rs b/harper-ls/src/config.rs
+index 2f438990..9861c2b8 100644
+--- a/harper-ls/src/config.rs
++++ b/harper-ls/src/config.rs
+@@ -1,7 +1,6 @@
+ use std::path::{Path, PathBuf};
+ 
+ use anyhow::{Result, bail};
+-use dirs::{config_dir, data_local_dir};
+ use globset::{Glob, GlobSet};
+ use harper_core::{Dialect, linting::FlatConfig, parsers::MarkdownOptions};
+ use resolve_path::PathResolveExt;
+@@ -218,13 +217,11 @@ impl Config {
+ impl Default for Config {
+     fn default() -> Self {
+         Self {
+-            user_dict_path: config_dir().unwrap().join("harper-ls/dictionary.txt"),
+-            file_dict_path: data_local_dir()
+-                .unwrap()
+-                .join("harper-ls/file_dictionaries/"),
++            user_dict_path: crate::platform::config_dir().join("dictionary.txt"),
++            file_dict_path: crate::platform::data_dir().join("file_dictionaries/"),
+             workspace_dict_path: ".harper-dictionary.txt".into(),
+-            ignored_lints_path: data_local_dir().unwrap().join("harper-ls/ignored_lints/"),
+-            stats_path: data_local_dir().unwrap().join("harper-ls/stats.txt"),
++            ignored_lints_path: crate::platform::data_dir().join("ignored_lints/"),
++            stats_path: crate::platform::data_dir().join("stats.txt"),
+             lint_config: FlatConfig::default(),
+             diagnostic_severity: DiagnosticSeverity::Hint,
+             code_action_config: CodeActionConfig::default(),
+diff --git a/harper-ls/src/main.rs b/harper-ls/src/main.rs
+index 80a00baf..95cd0689 100644
+--- a/harper-ls/src/main.rs
++++ b/harper-ls/src/main.rs
+@@ -11,6 +11,7 @@ mod document_state;
+ 
+ mod ignored_lints_io;
+ mod io_utils;
++mod platform;
+ mod pos_conv;
+ 
+ use backend::Backend;
+diff --git a/harper-ls/src/platform.rs b/harper-ls/src/platform.rs
+new file mode 100644
+index 00000000..27f2ca5d
+--- /dev/null
++++ b/harper-ls/src/platform.rs
+@@ -0,0 +1,44 @@
++//! Differences between the platforms `harper-ls` runs on.
++//!
++//! AmigaOS has no home directory: its settings and data are in
++//! `ENVARC:Harper/`, where `harper-cli` has its dictionaries too.
++
++use std::path::PathBuf;
++
++/// The directory of the user's settings.
++#[cfg(not(target_os = "amigaos"))]
++pub fn config_dir() -> PathBuf {
++    dirs::config_dir().unwrap().join("harper-ls")
++}
++
++/// The directory of data the server keeps for the user.
++#[cfg(not(target_os = "amigaos"))]
++pub fn data_dir() -> PathBuf {
++    dirs::data_local_dir().unwrap().join("harper-ls")
++}
++
++/// The directory of the user's settings.
++#[cfg(target_os = "amigaos")]
++pub fn config_dir() -> PathBuf {
++    PathBuf::from("ENVARC:Harper")
++}
++
++/// The directory of data the server keeps for the user.
++#[cfg(target_os = "amigaos")]
++pub fn data_dir() -> PathBuf {
++    PathBuf::from("ENVARC:Harper")
++}
++
++/// The version string the AmigaOS `Version` command shows: the version of
++/// the port, then the build date, then the version of Harper itself.
++#[cfg(target_os = "amigaos")]
++#[used]
++static VERSION_COOKIE: &str = concat!(
++    "\0$VER: harper-ls ",
++    env!("HARPER_PORT_VERSION"),
++    " (",
++    env!("HARPER_BUILD_DATE"),
++    ") Harper ",
++    env!("CARGO_PKG_VERSION"),
++    "\0"
++);

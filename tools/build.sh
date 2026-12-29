@@ -74,22 +74,27 @@ case "$mode" in
 lock)
     step "pinning libc to the patched version"
     amiga_cargo update -p libc --precise 0.2.189
+    step "pinning tokio and open to the patched versions"
+    amiga_cargo update -p tokio --precise 1.54.1
+    amiga_cargo update -p open --precise 5.4.5
     cp harper/Cargo.lock Cargo.lock.amigaos
     step "wrote Cargo.lock.amigaos"
     ;;
 check)
     cp Cargo.lock.amigaos harper/Cargo.lock
-    step "cargo check -p harper-cli (AmigaOS)"
-    amiga_cargo check --locked -p harper-cli
+    step "cargo check -p harper-cli -p harper-ls (AmigaOS)"
+    amiga_cargo check --locked -p harper-cli -p harper-ls
     step "check passed"
     ;;
 build)
     cp Cargo.lock.amigaos harper/Cargo.lock
-    step "cargo build --release -p harper-cli (AmigaOS)"
+    step "cargo build --release -p harper-cli -p harper-ls (AmigaOS)"
     alive
-    amiga_cargo build --locked --release -p harper-cli
-    cp "$out/amigaos/target/powerpc-unknown-amigaos/release/harper-cli" "$out/amigaos/harper-cli"
-    step "built $out/amigaos/harper-cli ($(stat -c %s "$out/amigaos/harper-cli") bytes)"
+    amiga_cargo build --locked --release -p harper-cli -p harper-ls
+    for program in harper-cli harper-ls; do
+        cp "$out/amigaos/target/powerpc-unknown-amigaos/release/$program" "$out/amigaos/$program"
+        step "built $out/amigaos/$program ($(stat -c %s "$out/amigaos/$program") bytes)"
+    done
     ;;
 dev)
     cp Cargo.lock.amigaos harper/Cargo.lock
@@ -103,11 +108,13 @@ dev)
     ;;
 host)
     # The same compiler and Harper's own lockfile; none of the AmigaOS settings.
-    step "cargo build --release -p harper-cli (host)"
+    step "cargo build --release -p harper-cli -p harper-ls (host)"
     alive
-    (cd harper && CARGO_TARGET_DIR="$out/host/target" cargo +amigaos build --locked --release -p harper-cli)
-    cp "$out/host/target/release/harper-cli" "$out/host/harper-cli"
-    step "built $out/host/harper-cli"
+    (cd harper && CARGO_TARGET_DIR="$out/host/target" cargo +amigaos build --locked --release -p harper-cli -p harper-ls)
+    for program in harper-cli harper-ls; do
+        cp "$out/host/target/release/$program" "$out/host/$program"
+        step "built $out/host/$program"
+    done
     ;;
 *)
     echo "usage: tools/build.sh [build|check|dev|host|lock]" >&2; exit 2

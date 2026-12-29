@@ -36,3 +36,8 @@ getrandom04 = { path = "patches/getrandom-0.4.3", package = "getrandom" }
 burn-core = { path = "patches/burn-core-0.19.1" }
 cubecl-common = { path = "patches/cubecl-common-0.8.1" }
 typst-timing = { path = "patches/typst-timing-0.14.2" }
+# harper-ls: the asynchronous runtime and its sockets, and opening a URL.
+mio = { path = "patches/mio-1.2.4" }
+socket2 = { path = "patches/socket2-0.6.5" }
+tokio = { path = "patches/tokio-1.54.1" }
+open = { path = "patches/open-5.4.5" }
