@@ -13,6 +13,7 @@ Also linked into the program:
   https://github.com/AmigaLabs/rust), MIT or Apache 2.0; used under MIT, text
   below.
 - The start-up code and link libraries of clib4
-  (https://github.com/AmigaLabs/clib4), BSD 3-Clause, text below.
+  (https://github.com/AmigaLabs/clib4), BSD 3-Clause, and its thread code,
+  under a zlib-style licence; texts below.
 - The run-time support library of GCC (libgcc), GPL 3 with the GCC Runtime
   Library Exception, which allows its use in a program under any licence.

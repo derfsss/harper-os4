@@ -105,7 +105,8 @@ def main():
 
     parts = sum(map(len, texts.values()))
     more = [('Rust standard library  (MIT)  https://github.com/rust-lang/rust', 'rust-std.txt'),
-            ('clib4 start-up code and link libraries  (BSD-3-Clause)  https://github.com/AmigaLabs/clib4', 'clib4.txt')]
+            ('clib4 start-up code and link libraries  (BSD-3-Clause)  https://github.com/AmigaLabs/clib4', 'clib4.txt'),
+            ('clib4 thread code (libpthread)  (Zlib)  https://github.com/AmigaLabs/clib4', 'clib4-pthread.txt')]
     for name, file in more:
         texts.setdefault(read(root, 'tools', 'licences', 'parts', file), []).append(name)
     out = read(root, 'tools', 'licences', 'HEAD.txt') + '\n'
