@@ -45,3 +45,26 @@ root) and `SYS:Test/harper/docs/lsdict2.words`; the server is started in
    `compare.py host-paths.out amiga-paths.out grammer becuase`. It compares
    the messages as JSON, and fails when a word of the configuration's
    dictionaries is reported.
+
+## Harper, the resident program
+
+`resident/commands.txt` lists commands of its ARexx port, with good and bad
+arguments. `Harper BATCH=<file>` runs them without the port and prints each
+with its return code and answer; that works on every system.
+
+1. `tools/build.sh resident` and `tools/build.sh resident-host`.
+2. `tests/resident/host.sh` writes the commands in ISO 8859-1
+   (`commands.batch`), runs them with the host build (`host.out`,
+   `host-report.txt`, `host-saved.txt` in `<out>/tests/resident`) and
+   compares the findings of five documents with `harper-cli lint --format
+   json` (`oracle.py`).
+3. On the Amiga: copy `Harper` and `docs/` to `SYS:Test/harper`, and
+   `commands.batch`, `run-batch`, `run-rexx` and `session.rexx` to
+   `SYS:Test/harper/resident`. `Execute` `run-batch` (BATCH mode) and
+   `run-rexx` (starts the resident program and sends the same commands to
+   the port `HARPER` with `session.rexx`).
+4. Fetch `resident/amiga-#?`. `amiga-batch.out` and `amiga-rexx.out` must be
+   the same as `host.out`, byte for byte; the report and the saved file the
+   same as the host's.
+
+The hot key, the window and the start from Workbench are tested by hand.

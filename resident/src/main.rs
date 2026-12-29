@@ -86,8 +86,10 @@ fn options() -> Result<Options, String> {
         let (name, value) = tool_type.split_once('=').unwrap_or((&tool_type, "YES"));
         let _ = options.set(name.trim(), value.trim());
     }
-    // Started from Workbench there is no command line.
+    // Started from Workbench there is no command line, and anything
+    // printed would open a console window.
     if std::env::args().len() == 0 {
+        options.quiet = true;
         return Ok(options);
     }
     let args = Args::from_command_line(TEMPLATE).map_err(|error| format!("{error}\n{TEMPLATE}"))?;

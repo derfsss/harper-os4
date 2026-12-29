@@ -3,7 +3,8 @@
 Released: 1.9 (2026-12-29), `harper-cli` only, built from tag `v1.9`.
 Everything below that is newer than 1.9 is in the repository but not released.
 
-Harper v3.4.0: `harper-cli` and `harper-ls`. Tested on AmigaOS 4.1 Final
+Harper v3.4.0: `harper-cli`, `harper-ls` and the resident program `Harper`
+(`resident/`). Tested on AmigaOS 4.1 Final
 Edition with clib4.library 2.6 (SDK and library of derfsss/clib4 530ba0e0),
 on QEMU AmigaOne; 1.9 also on an AmigaOne X5000.
 
@@ -15,8 +16,8 @@ request 4) and `patches/rust-std-no-dirfd.patch`
 ## Works
 
 `harper-cli` (42 cases in `tests/cases.txt`, the same output as a host build
-of the same sources, byte for byte, on QEMU, 2026-12-29, with 1.13; its
-sources have not changed since):
+of the same sources, byte for byte, on QEMU, 2026-12-29, with the build
+after 1.21):
 
 - `lint` in all three formats, `annotate`, `spans`, `metadata`,
   `nominal-phrases`, `forms`, `config`, `words`, `compounds`,
@@ -32,6 +33,33 @@ sources have not changed since):
   link time, clib4 issue 647: `tools/build.sh` uses the compiler image
   `clib4-dev:os4-gcc15`).
 - The default dictionaries are in `ENVARC:Harper/`.
+- Ctrl-C: the output collected so far is written, then `***Break`, return
+  code 20 (a lint of 160 files to a file, interrupted: 978 whole lines, then
+  `***Break`).
+- `harper-cli ?` prints the template `COMMAND/A,ARGUMENTS/F` and reads the
+  command and its arguments from standard input.
+
+`Harper`, the resident program (QEMU, 2026-12-29, with the build after 1.21;
+it uses rust-amigaos4-crate's branch `harper-features`):
+
+- ARexx port `HARPER`: the 46 commands of `tests/resident/commands.txt` give
+  the same answers as the host build's `BATCH` mode, byte for byte, sent
+  through the port and in `BATCH` mode on the Amiga; the report and the
+  saved file are the same too. The findings for five documents are the same
+  as `harper-cli lint --format json` gives (host).
+- Commodity: the hot key (default and one set with `CX_POPKEY`) checks the
+  clipboard, shows a notification and opens the window; a second start says
+  "already running" and the first shows its window; Ctrl-C ends it, with the
+  window open or hidden.
+- Window: the list of findings, Check clipboard, Apply suggestion, Add word,
+  Copy text and Hide.
+- Started from Workbench (`WBRun`, an icon without Harper's tool types): no
+  console window.
+- Arguments `DIALECT`, `CX_POPUP`, `CX_POPKEY`, `PORTNAME`, `USERDICT`,
+  `QUIET`, `BATCH`.
+- Measured on QEMU, averages of 3 starts: 190.6 MB of memory while it runs
+  (given back when it ends); the first check of a 7-line file takes 2.90 s,
+  later checks of it 0.19 s, a short sentence 0.02 s or less.
 
 `harper-ls` (`tests/lsp`, scripted sessions: initialize, open a document,
 configuration, code actions, shutdown; the answers are the same JSON as the
@@ -69,5 +97,17 @@ without the paths also with 1.15):
 - Not part of the port: `harper-wasm`, `harper-desktop`, `packages/` (browser
   and editor plugins) and `fuzz`.
 - 1.10 and later have not run on the X5000.
+- `Harper`: not tested: a file dropped on the window, the window's close
+  gadget, Exchange's Show, Hide and Remove (the crate's test sends the same
+  commands to a broker), settings read from an icon's tool types,
+  `CX_PRIORITY`, and text with characters outside ASCII in the window (they
+  are shown as `?`). It has no icon of its own. `doc/Harper.guide` has not
+  been opened on AmigaOS.
+- `Harper` keeps the whole engine in memory; a cache of the dictionary on
+  disk, to start faster, is not done.
+- `harper-ls` has not been run again since 1.16; its sources are the same,
+  it was only built again.
+- `amigaos4/` points at a commit of rust-amigaos4-crate's branch
+  `harper-features` that is not pushed: a clone cannot fetch it until it is.
 - Stack: `lint` used 72 KB of the main task's 1 MB on the X5000 (1.9); other
   commands are not measured.

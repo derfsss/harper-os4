@@ -1,4 +1,5 @@
-; Commands for Harper BATCH=<this file>, run in tests/docs.
+; Commands for the resident Harper, run in tests/docs. UTF-8 here; make.py
+; writes them in ISO 8859-1, as AmigaOS sends them.
 VERSION
 HELP
 DIALECT

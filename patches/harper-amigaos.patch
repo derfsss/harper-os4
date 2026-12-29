@@ -383,7 +383,7 @@ index e3d5c08d..0111ea2f 100644
          }
 diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
 new file mode 100644
-index 00000000..9a72fff7
+index 00000000..47e29116
 --- /dev/null
 +++ b/harper-cli/src/platform.rs
 @@ -0,0 +1,613 @@
@@ -601,7 +601,7 @@ index 00000000..9a72fff7
 +pub fn catch_break() {
 +    unsafe extern "C" {
 +        fn signal(number: i32, handler: extern "C" fn(i32)) -> isize;
-+        fn write(file: i32, buffer: *const u8, length: usize) -> isize;
++        fn write(file: i32, buffer: *const std::ffi::c_void, length: usize) -> isize;
 +    }
 +    const SIGINT: i32 = 2;
 +
@@ -610,7 +610,7 @@ index 00000000..9a72fff7
 +    fn write_all(file: i32, mut bytes: &[u8]) {
 +        while !bytes.is_empty() {
 +            // SAFETY: a buffer and its length.
-+            let written = unsafe { write(file, bytes.as_ptr(), bytes.len()) };
++            let written = unsafe { write(file, bytes.as_ptr().cast(), bytes.len()) };
 +            if written <= 0 {
 +                break;
 +            }

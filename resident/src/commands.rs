@@ -16,6 +16,7 @@ pub trait Clipboard {
 }
 
 /// A clipboard of the program's own, where there is no system one.
+#[cfg_attr(target_os = "amigaos", allow(dead_code))]
 #[derive(Default)]
 pub struct OwnClipboard(Option<Vec<u8>>);
 

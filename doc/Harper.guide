@@ -1,0 +1,288 @@
+@database Harper.guide
+@$VER: Harper.guide 1.0 (29.12.2026)
+@author "Richard Gibbs"
+@(c) "Harper is by Automattic; licensed under the Apache License 2.0"
+@index Index
+@node Main "Harper for AmigaOS 4"
+
+  @{b}Harper for AmigaOS 4@{ub}
+
+  A grammar and spelling checker for English text. It works offline:
+  the dictionary and the rules are inside each program.
+
+  @{" Requirements and installation " link Install}
+
+  @{" Harper: the resident program  " link Resident}
+  @{"    The window                 " link Window}
+  @{"    Settings and tool types    " link Settings}
+  @{"    ARexx commands             " link ARexx}
+  @{"    An ARexx example           " link Example}
+
+  @{" harper-cli: the Shell command " link Shell}
+  @{" harper-ls: the language server" link Server}
+
+  @{" Text and character sets       " link Text}
+  @{" Your own words                " link Dictionary}
+  @{" Licence and gifts             " link Licence}
+@endnode
+
+@node Install "Requirements and installation"
+
+  @{b}Requirements@{ub}
+
+  - AmigaOS 4.1 Final Edition.
+  - clib4.library 2.6 or newer in LIBS:.
+  - About 18 MB on disk for Harper, 70 MB for each of harper-cli and
+    harper-ls.
+  - About 190 MB of free memory while Harper runs, about 170 MB for
+    harper-cli or harper-ls.
+
+  @{b}Installation@{ub}
+
+  Copy harper-cli to a drawer in your command path, such as C:.
+
+  Copy Harper and its icon to any drawer. To have it start with the
+  system, put it in SYS:WBStartup.
+@endnode
+
+@node Resident "Harper: the resident program"
+
+  Harper loads the dictionary and the rules once and then stays in
+  memory, so a check takes a fraction of a second where harper-cli
+  needs seconds to start each time.
+
+  Start it from its icon, or from a Shell:
+
+      Run >NIL: Harper
+
+  It takes a while to load (about 20 seconds on QEMU). The first check
+  of a text takes a few seconds, later ones less than a second.
+
+  While it runs you reach it in three ways:
+
+  - @{b}The hot key@{ub}, ctrl alt h: Harper checks the text on the
+    clipboard and shows what it found in its @{"window" link Window}. Copy text in
+    any program, press the hot key.
+  - @{b}ARexx@{ub}: the port HARPER takes @{"commands" link ARexx} from scripts and
+    from editors with an ARexx port.
+  - @{b}Exchange@{ub}: Harper is a commodity. Show and Hide open and close
+    its window, Remove ends it.
+
+  It shows a notification (Ringhio) when it is ready and after each
+  check by hot key.
+
+  Starting Harper a second time shows the window of the one that runs.
+
+  To end it: Remove in Exchange, the ARexx command QUIT, or Ctrl-C in
+  the Shell it was started from.
+@endnode
+
+@node Window "The window"
+
+  The list shows one line for each finding:
+
+      line:column: kind: message ["found" -> "suggestion", ...]
+
+  @{b}Check clipboard@{ub}    checks the text on the clipboard.
+  @{b}Apply suggestion@{ub}   changes the text as the first suggestion of the
+                     selected line says, and checks it again.
+  @{b}Add word@{ub}           adds the selected line's word to @{"your words" link Dictionary}.
+  @{b}Copy text@{ub}          puts the text, with the changes, on the clipboard.
+  @{b}Hide@{ub}               closes the window; Harper stays.
+
+  Drop a text file's icon on the window to check that file.
+
+  The usual round: copy text in your editor, press the hot key, apply
+  suggestions, Copy text, paste in your editor.
+
+  The window shows ASCII only: other characters appear as ?. The text
+  itself is not changed by that.
+@endnode
+
+@node Settings "Settings and tool types"
+
+  The same names work as tool types in Harper's icon and as arguments
+  in a Shell. Arguments win over tool types.
+
+      DIALECT=<name>       American (the default), British, Canadian,
+                           Australian or Indian
+      CX_POPKEY=<key>      the hot key; default "ctrl alt h"
+      CX_PRIORITY=<n>      the commodity's priority; default 0
+      CX_POPUP=YES|NO      open the window at the start; default NO
+      PORTNAME=<name>      the ARexx port; default HARPER
+      USERDICT=<file>      your words; default
+                           ENVARC:Harper/dictionary.txt
+      QUIET                print nothing in the Shell
+
+  Harper ? shows the template. A value with spaces is written as
+  CX_POPKEY="ctrl alt j".
+
+  BATCH=<file> runs the @{"commands" link ARexx} in a file, prints each with its
+  answer and ends, without becoming resident.
+@endnode
+
+@node ARexx "ARexx commands"
+
+  The port is HARPER. With OPTIONS RESULTS a command's answer is in
+  RESULT. RC is 0 when it worked, 5 when there is nothing to give,
+  10 when it failed.
+
+  Findings and suggestions are counted from 1.
+
+  @{b}Checking@{ub}
+
+      CHECK <file>         check a file; RESULT is the number of
+                           findings. Files ending in .md or .markdown
+                           are read as Markdown, others as plain text.
+      CHECKTEXT <text>     check the rest of the command line
+      CHECKCLIP            check the text on the clipboard; RC 5 when
+                           it holds no text
+
+  @{b}Reading the findings@{ub}
+
+      COUNT                the number of findings
+      FINDING <n>          "line column length rule kind suggestions
+                           message": where it is, counted in
+                           characters, which rule found it, how many
+                           suggestions it has, and the message
+      MATCH <n>            the text the finding is about
+      SUGGESTION <n> [<k>] suggestion k (1 if left out): REPLACE <text>,
+                           INSERT <text> (after the found text) or
+                           REMOVE; RC 5 when there is no such suggestion
+      REPORT <file>        write all findings to a file, one per line
+
+  @{b}Changing the text@{ub}
+
+      APPLY <n> [<k>]      change the text as the suggestion says and
+                           check it again; RESULT is the new number of
+                           findings
+      TEXT                 the text as it is now (up to 65000 bytes)
+      SAVE <file>          write the text to a file
+      TOCLIP               put the text on the clipboard
+
+  @{b}Other@{ub}
+
+      DIALECT [<name>]     the dialect; with a name, change it
+      ADDWORD <word>       add a word to @{"your words" link Dictionary}
+      SHOW, HIDE           open and close the @{"window" link Window}
+      VERSION              the version
+      HELP                 the names of the commands
+      QUIT                 end Harper
+@endnode
+
+@node Example "An ARexx example"
+
+  /* List what Harper finds in a file */
+  PARSE ARG file
+  OPTIONS RESULTS
+  IF ~SHOW('P', 'HARPER') THEN DO
+      SAY 'Harper is not running'
+      EXIT 10
+  END
+  ADDRESS HARPER
+  'CHECK' file
+  IF rc ~= 0 THEN DO
+      SAY 'cannot read' file
+      EXIT 10
+  END
+  n = result
+  DO i = 1 TO n
+      'FINDING' i
+      PARSE VAR result line column length rule kind count message
+      'MATCH' i
+      SAY line':'column message '('result')'
+  END
+  SAY n 'findings'
+@endnode
+
+@node Shell "harper-cli: the Shell command"
+
+      harper-cli lint letter.md
+      harper-cli lint --format compact letter.md notes.txt
+      harper-cli lint --dialect british source.c
+      harper-cli lint #?.md Work:Docs
+      harper-cli lint --help
+
+  lint checks Markdown and plain text, and the comments of source
+  files in more than 25 programming languages. It takes files, drawers
+  and AmigaDOS patterns; without a name it reads standard input.
+
+  It returns 0 when it finds nothing, 5 (WARN) when it finds something
+  and 20 when it fails, so a script can use IF WARN.
+
+  Other commands: annotate, spans, metadata, nominal-phrases, words.
+  harper-cli help lists them all.
+
+  harper-cli ? shows a template and reads the command and its
+  arguments from the next line, as AmigaDOS commands do.
+
+  Ctrl-C ends it with ***Break and return code 20. What it had found
+  so far is still written.
+
+  The program is large and takes a few seconds to start. To check
+  often, use the @{"resident program" link Resident}.
+@endnode
+
+@node Server "harper-ls: the language server"
+
+  harper-ls --stdio speaks the Language Server Protocol on standard
+  input and output; without --stdio it listens on 127.0.0.1, port 4000.
+
+  An editor with a client for that protocol starts it and shows its
+  findings while you type. It keeps its files in ENVARC:Harper/ and
+  shares @{"your words" link Dictionary} with the other programs.
+
+  It has been tested with scripted sessions only.
+@endnode
+
+@node Text "Text and character sets"
+
+  Files may be UTF-8 or ISO 8859-1, the character set of AmigaOS
+  editors. Text on the clipboard and in ARexx commands is ISO 8859-1.
+
+  Answers, reports and the Shell's output are ISO 8859-1. Characters it
+  lacks are shown in ASCII: a dash as -, curved quotes as straight
+  ones, anything else as ?.
+
+  SAVE writes a file in the character set it was read in.
+@endnode
+
+@node Dictionary "Your own words"
+
+  Words you want accepted go in ENVARC:Harper/dictionary.txt, one word
+  per line. All three programs read it.
+
+  The resident program adds to it with the window's Add word button
+  and the ARexx command ADDWORD.
+@endnode
+
+@node Licence "Licence and gifts"
+
+  Harper is by Automattic and licensed under the Apache License 2.0;
+  see LICENSE. The licences of the other software in the programs are
+  in THIRD-PARTY.txt. Harper's logo was designed by Lukas Werner.
+
+  The AmigaOS 4 port is by Richard Gibbs with help from Claude,
+  Anthropic's AI agent.
+
+  @{b}Gifts@{ub}
+
+  The AmigaOS 4 port of Harper is free. If you would like to send a
+  gift, please use paypal.me/derfsss
+
+  Thank you.
+@endnode
+
+@node Index "Index"
+
+  @{" ARexx commands          " link ARexx}
+  @{" Character sets          " link Text}
+  @{" Dictionary, your words  " link Dictionary}
+  @{" Exchange                " link Resident}
+  @{" Hot key                 " link Resident}
+  @{" Installation            " link Install}
+  @{" Language server         " link Server}
+  @{" Shell command           " link Shell}
+  @{" Tool types              " link Settings}
+  @{" Window                  " link Window}
+@endnode

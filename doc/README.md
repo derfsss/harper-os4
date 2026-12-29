@@ -5,19 +5,26 @@ AmigaOS 4 by Richard Gibbs with help from Claude, Anthropic's AI agent.
 
 `harper-cli` is the command-line program of
 [Harper](https://github.com/Automattic/harper) 3.4.0 and `harper-ls` its
-language server. They work offline: the dictionary and the language models
-are inside each program.
+language server. `Harper` is a resident program for AmigaOS: it stays in
+memory and checks text by hot key, from its window and through ARexx. They
+work offline: the dictionary and the language models are inside each program.
+
+`Harper.guide` is the manual.
 
 ## Requirements
 
 - AmigaOS 4.1 Final Edition.
 - `clib4.library` 2.6 or newer in `LIBS:`.
-- About 70 MB on disk for each program, and about 170 MB of free memory
-  while one runs (measured with the Linux build). Tested on an AmigaOne X5000 and on QEMU (AmigaOne).
+- About 70 MB on disk for each of `harper-cli` and `harper-ls`, 18 MB for
+  `Harper`. About 170 MB of free memory while `harper-cli` or `harper-ls`
+  runs (measured with their Linux builds), 190 MB for `Harper` (on QEMU).
+  Tested on QEMU (AmigaOne); `harper-cli` 1.9 also on an AmigaOne X5000.
 
 ## Installation
 
-Copy `harper-cli` to a drawer in your command path, such as `C:`.
+Copy `harper-cli` to a drawer in your command path, such as `C:`. Copy
+`Harper` and its icon to any drawer; put it in `SYS:WBStartup` to have it
+start with the system.
 
 ## Use
 
@@ -45,6 +52,35 @@ Other commands: `annotate`, `spans`, `metadata`, `nominal-phrases`, `words`.
 
 Words you want accepted go in `ENVARC:Harper/dictionary.txt`, one word per
 line.
+
+`harper-cli ?` shows a template and reads the command from the next line.
+Ctrl-C ends the program with `***Break` and return code 20; what it had
+found so far is still written.
+
+## The resident program
+
+```
+Run >NIL: Harper
+```
+
+`Harper` loads the dictionary once and stays, so a check takes a fraction of
+a second.
+
+- Hot key `ctrl alt h`: checks the text on the clipboard and lists what it
+  found in a window. There you apply a suggestion, add a word to your
+  dictionary and copy the changed text back to the clipboard. A text file
+  dropped on the window is checked too.
+- ARexx port `HARPER`: `CHECK <file>`, `CHECKTEXT <text>`, `CHECKCLIP`,
+  `COUNT`, `FINDING <n>`, `MATCH <n>`, `SUGGESTION <n> [<k>]`,
+  `APPLY <n> [<k>]`, `TEXT`, `SAVE <file>`, `TOCLIP`, `REPORT <file>`,
+  `DIALECT [<name>]`, `ADDWORD <word>`, `SHOW`, `HIDE`, `VERSION`, `HELP`,
+  `QUIT`.
+- It is a commodity: Exchange shows, hides and removes it. A notification
+  tells when it is ready and what a check by hot key found.
+
+Settings, as tool types of its icon or arguments in a Shell: `DIALECT`,
+`CX_POPKEY`, `CX_PRIORITY`, `CX_POPUP`, `PORTNAME`, `USERDICT`, `QUIET`.
+`Harper.guide` describes them and every ARexx command.
 
 ## Notes
 

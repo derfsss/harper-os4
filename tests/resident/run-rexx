@@ -1,0 +1,12 @@
+FailAt 21
+CD SYS:Test/harper/docs
+Delete T:harper-test-dict.txt QUIET
+Run >NIL: SYS:Test/harper/Harper >SYS:Test/harper/resident/amiga-resident.log USERDICT=T:harper-test-dict.txt
+WaitForPort HARPER
+Echo "== port HARPER: rc $RC"
+Rx SYS:Test/harper/resident/session.rexx SYS:Test/harper/resident/commands.batch SYS:Test/harper/resident/amiga-rexx.out
+Echo "== session ended, rc $RC"
+Copy T:harper-report.txt SYS:Test/harper/resident/amiga-rexx-report.txt
+Copy T:harper-saved.txt SYS:Test/harper/resident/amiga-rexx-saved.txt
+Wait 3
+Type SYS:Test/harper/resident/amiga-resident.log

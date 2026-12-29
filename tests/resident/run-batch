@@ -1,0 +1,8 @@
+FailAt 21
+CD SYS:Test/harper/docs
+Delete T:harper-test-dict.txt QUIET
+SYS:Test/harper/Harper BATCH=SYS:Test/harper/resident/commands.batch USERDICT=T:harper-test-dict.txt >SYS:Test/harper/resident/amiga-batch.out
+Echo "== Harper BATCH ended, rc $RC"
+Copy T:harper-report.txt SYS:Test/harper/resident/amiga-batch-report.txt
+Copy T:harper-saved.txt SYS:Test/harper/resident/amiga-batch-saved.txt
+Version SYS:Test/harper/Harper FULL

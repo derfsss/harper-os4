@@ -2,7 +2,8 @@
 
 The AmigaOS 4 port of [Harper](https://github.com/Automattic/harper), the
 offline grammar and spelling checker. It builds `harper-cli`, an AmigaOS
-Shell command, and the language server `harper-ls` for
+Shell command, the language server `harper-ls`, and `Harper`, a resident
+program with an ARexx port, a hot key and a window, for
 `powerpc-unknown-amigaos`.
 
 Status: work in progress. See [STATUS.md](STATUS.md).
@@ -12,7 +13,9 @@ Status: work in progress. See [STATUS.md](STATUS.md).
 | Path | What |
 |---|---|
 | `harper/` | Harper, a git submodule at release v3.4.0. Never committed to. |
-| `amigaos4/` | rust-amigaos4-crate, a git submodule: the linker wrapper `tools/ppc-amigaos-gcc`. |
+| `amigaos4/` | rust-amigaos4-crate, a git submodule: the linker wrapper `tools/ppc-amigaos-gcc`, and the crate `resident/` uses for AmigaOS. |
+| `resident/` | The resident program `Harper`: `harper-core` behind an ARexx port, a commodity and a ReAction window. |
+| `doc/` | The user's documents: `README.md`, `Harper.guide`, `THIRD-PARTY.txt`. |
 | `patches/` | The change to Harper (one patch file) and the patched crates. See [patches/README.md](patches/README.md). |
 | `cargo/amigaos.toml` | Target, linker, C flags and `[patch.crates-io]`, passed with `cargo --config`. |
 | `Cargo.lock.amigaos` | Harper's lockfile with the patched crates' versions. |
@@ -30,6 +33,8 @@ git submodule update --init
 tools/build.sh           # -> build/amigaos/harper-cli and harper-ls
 tools/build.sh check     # cargo check only
 tools/build.sh host      # -> build/host/, the tests' reference
+tools/build.sh resident       # -> build/amigaos/Harper
+tools/build.sh resident-host  # -> build/host/Harper (BATCH mode only)
 ```
 
 The release build takes about ten minutes.
