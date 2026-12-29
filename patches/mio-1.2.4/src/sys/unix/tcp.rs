@@ -119,9 +119,12 @@ pub(crate) fn accept(listener: &net::TcpListener) -> io::Result<(net::TcpStream,
             syscall!(fcntl(s.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC))?;
 
             // See https://github.com/tokio-rs/mio/issues/1450
+            // AmigaOS: clib4's accept() gives a blocking socket, as Linux does,
+            // whatever the mode of the listening socket.
             #[cfg(any(
                 all(target_arch = "x86", target_os = "android"),
                 target_os = "aix",
+                target_os = "amigaos",
                 target_os = "espidf",
                 target_os = "vita",
                 target_os = "hermit",

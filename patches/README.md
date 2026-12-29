@@ -56,7 +56,7 @@ published source with only the change below. `cargo/amigaos.toml` points
 | `burn-core` 0.19.1 | `record/tensor.rs`: a record holds tensor elements in little-endian order and the crate read them raw. On a big-endian machine the bytes of each element are now swapped on load and save. Without it the noun-phrase model gives no phrases. |
 | `cubecl-common` 0.8.1 | `stream_id.rs`: `portable_atomic::AtomicU64` (the target has no 64-bit atomics). |
 | `typst-timing` 0.14.2 | `lib.rs`: `portable_atomic::AtomicU64`, as above. |
-| `mio` 1.2.4 | For `harper-ls`. AmigaOS next to Haiku in every platform list: `poll(2)` selector, `fcntl` for non-blocking, BSD `sin_len`. The waker is a loopback UDP socket connected to itself, not a pipe: clib4's `poll(2)` reports the read end of an empty pipe as readable at once. |
+| `mio` 1.2.4 | For `harper-ls`. AmigaOS next to Haiku in every platform list: `poll(2)` selector, `fcntl` for non-blocking, BSD `sin_len`. An accepted socket is set non-blocking: clib4's `accept()` gives a blocking one. The waker is a loopback UDP socket connected to itself, not a pipe: clib4's `poll(2)` reports the read end of an empty pipe as readable at once. |
 | `socket2` 0.6.5 | For `harper-ls`. AmigaOS next to Haiku, except: `IovLen` is `c_ulong`, `IP_TOS` is kept, `TCP_KEEPIDLE` is the keepalive option, and `tcp_mss` is left out. |
 | `tokio` 1.54.1 | For `harper-ls`. Unix-socket peer credentials: AmigaOS in the "no process credentials" group. |
 | `open` 5.4.5 | For `harper-ls`. AmigaOS launches URLs with `URLOpen`. |

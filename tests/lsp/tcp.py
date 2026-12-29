@@ -48,7 +48,13 @@ for name in names:
     data = f.read()
     f.close()
     connection.sendall(data)
-    if not read_for_a_while():
+    before = sum([len(piece) for piece in received])
+    open_still = read_for_a_while()
+    sys.stdout.write("tcp.py: %s sent, %d bytes came back\n"
+                     % (name, sum([len(piece) for piece in received]) - before))
+    sys.stdout.flush()
+    if not open_still:
+        sys.stdout.write("tcp.py: the server closed the connection\n")
         break
 connection.close()
 
