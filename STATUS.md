@@ -25,7 +25,7 @@ AmigaOne and on an AmigaOne X5000 (2026-12-29).
 | Problem | State |
 |---|---|
 | rustc returns structs of up to 8 bytes differently from ppc-amigaos-gcc. | Fix proposed: AmigaLabs/rust pull request 4. A build with the fixed compiler and without the workaround passes all 19 comparisons (2026-12-29). The default build still uses the `amigaos` toolchain and compiles the C code with `-maix-struct-return` (`cargo/amigaos.toml`) until the toolchain has the fix. |
-| The executable is 66 MB (dictionary, models and 30 tree-sitter grammars). `lint` of a 7-line file takes 9.1 s on the X5000 (average of 3 runs, 9.06 to 9.14 s) and about 20 s on QEMU. | Not looked into. |
+| The executable is 66 MB (dictionary, models and 28 tree-sitter grammars). `lint` of a 7-line file takes 9.1 s on the X5000 (average of 3 runs, 9.06 to 9.14 s) and about 20 s on QEMU. | Not looked into. |
 
 ## Not done yet
 
