@@ -34,6 +34,10 @@ as a polished Shell command first. Private repo derfsss/harper-os4.
   image `clib4-dev:os4-gcc15` (SDK 2.6, made by the clib4 project). WSL has
   its own Docker engine: a new image is copied in with `docker save` on
   Windows and `docker load` in WSL.
+- Another compiler: `RUST_TOOLCHAIN_AMIGA=<toolchain> tools/build.sh`. Delete
+  `<out>/amigaos/target` first: cargo does not notice a changed std and fails
+  with "found possibly newer version of crate". With a compiler that has the
+  struct-return fix also set `CFLAGS_powerpc_unknown_amigaos="-mcrt=clib4 -DHAVE_ENDIAN_H"`.
 - cc-rs does not pass `-mcrt=clib4`: without the `CFLAGS` in
   `cargo/amigaos.toml` the C code is compiled against newlib.
 - `strip = true` makes a file AmigaOS will not load; `"debuginfo"` works.

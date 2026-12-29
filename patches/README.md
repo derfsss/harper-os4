@@ -9,6 +9,8 @@ it is in `harper-cli`:
   (AmigaOS has no home directory), ASCII reports without colour (the console
   shows neither UTF-8 nor 24-bit colour), and the `$VER` and `$STACK` cookies.
 - `main.rs`, `annotate.rs`, `lint.rs`, `lint_reporter.rs`: use the above.
+- `lint.rs`: on AmigaOS `lint` ends with return code 5 (WARN) when it found
+  lints, where other systems get an error.
 - `main.rs`: without colour, `nominal-phrases` puts each phrase in square
   brackets.
 

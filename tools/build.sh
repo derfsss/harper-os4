@@ -33,8 +33,10 @@ export HARPER_BUILD_DATE
 # The compiler image the linker wrapper uses. The clib4 SDK in it is linked
 # into the program, so it decides the pthread code, whatever clib4.library is
 # installed. clib4-dev:os4-gcc15 is a local image with the clib4 2.6 SDK.
+# The rustup toolchain for the AmigaOS build.
+toolchain="${RUST_TOOLCHAIN_AMIGA:-amigaos}"
 export AMIGA_GCC_IMAGE="${AMIGA_GCC_IMAGE:-clib4-dev:os4-gcc15}"
-echo "== compiler image: $AMIGA_GCC_IMAGE"
+echo "== toolchain: $toolchain, compiler image: $AMIGA_GCC_IMAGE"
 
 [ -f harper/Cargo.toml ] && [ -x amigaos4/tools/ppc-amigaos-gcc ] || {
     echo "submodules missing: run git submodule update --init" >&2; exit 1; }
@@ -61,7 +63,7 @@ trap cleanup EXIT
 
 amiga_cargo() {
     (cd harper && CARGO_TARGET_DIR="$out/amigaos/target" \
-        cargo +amigaos --config "$root/cargo/amigaos.toml" "$@")
+        cargo "+$toolchain" --config "$root/cargo/amigaos.toml" "$@")
 }
 
 case "$mode" in
@@ -90,7 +92,7 @@ dev)
     step "cargo build -p harper-cli (AmigaOS, unoptimised)"
     alive
     (cd harper && CARGO_TARGET_DIR="$out/amigaos-dev/target" \
-        cargo +amigaos --config "$root/cargo/amigaos.toml" --config 'profile.dev.debug="line-tables-only"' \
+        cargo "+$toolchain" --config "$root/cargo/amigaos.toml" --config 'profile.dev.debug="line-tables-only"' \
         build --locked -p harper-cli)
     cp "$out/amigaos-dev/target/powerpc-unknown-amigaos/debug/harper-cli" "$out/amigaos-dev/harper-cli"
     step "built $out/amigaos-dev/harper-cli ($(stat -c %s "$out/amigaos-dev/harper-cli") bytes)"

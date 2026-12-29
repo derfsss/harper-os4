@@ -11,9 +11,18 @@ index fe8fc69c..c6a05f84 100644
              *self,
              doc,
 diff --git a/harper-cli/src/lint.rs b/harper-cli/src/lint.rs
-index 00620dc8..790c673b 100644
+index 00620dc8..4db34e91 100644
 --- a/harper-cli/src/lint.rs
 +++ b/harper-cli/src/lint.rs
+@@ -358,7 +358,7 @@ pub fn lint(
+     }
+ 
+     if has_lints {
+-        anyhow::bail!("Lints were found");
++        return crate::platform::lints_found();
+     }
+ 
+     Ok(())
 @@ -442,7 +442,11 @@ fn final_report(
              let ansi_prefix = format!("\x1b[38;2;{r};{g};{b}m");
              (
@@ -119,10 +128,10 @@ index e3d5c08d..1b793db1 100644
                  }
 diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
 new file mode 100644
-index 00000000..d2bf628b
+index 00000000..eb082988
 --- /dev/null
 +++ b/harper-cli/src/platform.rs
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,88 @@
 +//! Differences between the platforms `harper-cli` runs on.
 +//!
 +//! AmigaOS has no home directory, and its console shows neither UTF-8 nor
@@ -194,3 +203,20 @@ index 00000000..d2bf628b
 +#[cfg(target_os = "amigaos")]
 +#[used]
 +static STACK_COOKIE: &str = "\0$STACK:2097152\0";
++
++/// How `lint` ends when it found lints.
++///
++/// On AmigaOS that is return code 5 (WARN): the command worked, and a script
++/// can tell it from a failure (20) with `IF WARN`.
++#[cfg(target_os = "amigaos")]
++pub fn lints_found() -> anyhow::Result<()> {
++    use std::io::Write;
++
++    let _ = std::io::stdout().flush();
++    std::process::exit(5);
++}
++
++#[cfg(not(target_os = "amigaos"))]
++pub fn lints_found() -> anyhow::Result<()> {
++    anyhow::bail!("Lints were found");
++}
