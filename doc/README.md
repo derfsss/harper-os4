@@ -48,3 +48,10 @@ line.
 Harper is licensed under the Apache License 2.0; see `LICENSE`. The source of
 this port is the Harper 3.4.0 source with the changes of the harper-os4
 project.
+
+## Gifts
+
+The AmigaOS 4 port of Harper is free. If you would like to send a gift, please
+use [paypal.me/derfsss](https://paypal.me/derfsss).
+
+Thank you.
