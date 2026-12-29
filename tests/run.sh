@@ -16,7 +16,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 out="${HARPER_OS4_BUILD:-$root/build}"
 t="$out/tests"
-amiga_dir="SYS:Test/harper"
+amiga_dir="${HARPER_AMIGA_DIR:-SYS:Test/harper}"
 
 cases() { grep -v '^\s*#' "$root/tests/cases.txt" | grep -v '^\s*$'; }
 

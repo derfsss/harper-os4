@@ -15,7 +15,9 @@ as a polished Shell command first. Private repo derfsss/harper-os4.
 - Build under WSL: `MSYS_NO_PATHCONV=1 wsl -d Ubuntu -- bash -c 'export HARPER_OS4_BUILD=/mnt/h/Code/harper-os4; cd /mnt/c/.../harper-os4 && tools/build.sh'`.
   On this PC build output goes to `H:\Code\harper-os4` (`amigaos/`, `host/`, `tests/`), never `build/`.
   A release build takes about 10 minutes; never edit `tools/build.sh` or `harper/` while one runs.
-- Machines only through DevHub. The test machine is `qemu-amigaone-rs`
+- Machines only through DevHub. The test machine is `qemu-amigaone-rs`; the
+  X5000 has clib4.library 2.6 in `LIBS:` since 2026-12-29 (user), tests there
+  go in `Files:harper` (`HARPER_AMIGA_DIR=Files:harper tests/run.sh prepare`)
   (clib4.library 2.6 of 28.12.2026 in `LIBS:` since 2026-12-28).
 - clib4 faults go to derfsss/clib4 as issues, and the clib4-dev session is told.
 - Compare every output with a host build of the same sources
