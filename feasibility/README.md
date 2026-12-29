@@ -22,8 +22,9 @@ Nothing here is in a release.
 | `arexx` | An `rx` script addressed the port: `RC` 0 and `RESULT` for `CHECK`, `RC` 10 for an unknown command, `QUIT` ended the server. Raw calls; `RexxMsg` offsets as in `feas/layout.c`. |
 | `cx`, `cxkill` | The broker was made, two presses of ctrl-alt-h arrived, `BrokerCommand` (kill) ended it. Raw calls; `NewBroker` as in `feas/layout.c`. |
 | `clip` | 38 bytes of ISO 8859-1 text written with textclip.library and read back the same. Raw calls. |
-| `args` | `ReadArgs` (crate wrapper) and `std::env::args` both saw the command line. |
-| `break` | Failed as written: clib4 ends the program with `***Break`, rc 20, before `signal::Cancel` sees the signal. |
+| `args` | `ReadArgs` (crate wrapper) and `std::env::args` both saw the command line; the template's fields were filled as AmigaDOS defines. |
+| `break` | Failed as written: in a loop that sleeps, clib4 ends the program with `***Break`, rc 20, before `signal::Cancel` sees the signal. |
+| `arexx` and Ctrl-C | A server waiting in `signal::wait` with `Cancel::MASK` saw Ctrl-C and closed its port itself, rc 0. |
 | `break2` | A SIGINT handler set with the C library's `signal()` saw Ctrl-C; the program ended by itself with rc 5. |
 | `notify` | `NotifyA` returned 0 and Ringhio showed the title and text. Raw call on the crate's `Application`. |
 | `gui` | A ReAction window with a list and a button (crate wrappers): a row click, an icon dropped on the window and the button were all reported. |
@@ -47,4 +48,20 @@ command (rc 2).
 | In all | 23.17 s | 1.35 s |
 
 The engine held 184 MB on QEMU. The host was under load from other work
-during these runs. A later check of a different text was not measured.
+during these runs.
+
+`harper-warm serve`: the engine and an ARexx port in one process, driven by
+`amiga/serve2.rexx` (six texts, each checked twice; averages of 3 runs, the
+time the check took inside the server; the round trip seen by ARexx was at
+most 0.03 s more):
+
+| Check | Time |
+|---|---|
+| Engine ready | 24.90 s |
+| 1st check (`errors.md`, 130 bytes) | 2.26 s |
+| 2nd check (`demo.md`, 739 bytes) | 2.56 s |
+| 3rd to 6th, each a new text (35 to 86 bytes) | 0.06 to 0.49 s |
+| A text checked before | 0.02 to 0.25 s |
+
+A missing file gave `RC` 10, `QUIT` ended the server. A commodity in the
+same process was not tried.

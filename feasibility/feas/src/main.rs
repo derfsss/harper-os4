@@ -256,6 +256,7 @@ fn arguments() {
     match amigaos4::dos::args::Args::from_command_line(TEMPLATE) {
         Ok(args) => {
             println!("ReadArgs with {TEMPLATE}:");
+            println!("  COMMAND {:?}", args.text("COMMAND"));
             println!("  FILES   {:?}", args.multi("FILES"));
             println!("  FORMAT  {:?}", args.text("FORMAT"));
             println!("  DIALECT {:?}", args.text("DIALECT"));

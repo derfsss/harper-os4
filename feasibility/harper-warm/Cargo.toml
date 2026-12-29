@@ -8,7 +8,7 @@ publish = false
 harper-core = { path = "../../harper/harper-core" }
 
 [target.'cfg(target_os = "amigaos")'.dependencies]
-amigaos4 = { path = "../../amigaos4" }
+amigaos4 = { path = "../../amigaos4", features = ["rexxsys"] }
 
 # As Harper's own release profile, so that the times compare with harper-cli.
 [profile.release]
