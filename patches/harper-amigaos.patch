@@ -128,10 +128,10 @@ index e3d5c08d..1b793db1 100644
                  }
 diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
 new file mode 100644
-index 00000000..eb082988
+index 00000000..a3d9c7fb
 --- /dev/null
 +++ b/harper-cli/src/platform.rs
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,86 @@
 +//! Differences between the platforms `harper-cli` runs on.
 +//!
 +//! AmigaOS has no home directory, and its console shows neither UTF-8 nor
@@ -188,21 +188,19 @@ index 00000000..eb082988
 +    }
 +}
 +
-+/// The version string the AmigaOS `Version` command shows.
++/// The version string the AmigaOS `Version` command shows: the version of
++/// the port, then the build date, then the version of Harper itself.
 +#[cfg(target_os = "amigaos")]
 +#[used]
 +static VERSION_COOKIE: &str = concat!(
 +    "\0$VER: harper-cli ",
-+    env!("CARGO_PKG_VERSION"),
++    env!("HARPER_PORT_VERSION"),
 +    " (",
 +    env!("HARPER_BUILD_DATE"),
-+    ")\0"
++    ") Harper ",
++    env!("CARGO_PKG_VERSION"),
++    "\0"
 +);
-+
-+/// The stack the AmigaOS Shell gives the program when it starts.
-+#[cfg(target_os = "amigaos")]
-+#[used]
-+static STACK_COOKIE: &str = "\0$STACK:2097152\0";
 +
 +/// How `lint` ends when it found lints.
 +///

@@ -1,0 +1,18 @@
+Third-party software in harper-cli for AmigaOS 4
+================================================
+
+harper-cli is Harper by Automattic, under the Apache License 2.0 (see LICENSE).
+Its dictionary and language models are part of Harper and under the same
+licence. The program also contains the parts listed below, each used under the
+licence that follows it. Where a part offers a choice of licences, the one
+named in brackets is the one used.
+
+Also linked into the program:
+
+- The Rust standard library (https://github.com/rust-lang/rust, in the port
+  https://github.com/AmigaLabs/rust), MIT or Apache 2.0; used under MIT, text
+  below.
+- The start-up code and link libraries of clib4
+  (https://github.com/AmigaLabs/clib4), BSD 3-Clause, text below.
+- The run-time support library of GCC (libgcc), GPL 3 with the GCC Runtime
+  Library Exception, which allows its use in a program under any licence.

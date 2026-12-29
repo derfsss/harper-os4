@@ -1,9 +1,11 @@
 # Harper for AmigaOS 4
 
-`harper-cli` checks the grammar and spelling of English text. It is the
-command-line program of [Harper](https://github.com/Automattic/harper) 3.4.0
-by Automattic, built for AmigaOS 4. It works offline: the dictionary and the
-language models are inside the program.
+A grammar and spelling checker for English text by Automattic, ported to
+AmigaOS 4 by Richard Gibbs with help from Claude, Anthropic's AI agent.
+
+`harper-cli` is the command-line program of
+[Harper](https://github.com/Automattic/harper) 3.4.0. It works offline: the
+dictionary and the language models are inside the program.
 
 ## Requirements
 
@@ -45,9 +47,9 @@ line.
 
 ## Licence
 
-Harper is licensed under the Apache License 2.0; see `LICENSE`. The source of
-this port is the Harper 3.4.0 source with the changes of the harper-os4
-project.
+Harper is licensed under the Apache License 2.0; see `LICENSE`. The licences of
+the other software in the program are in `THIRD-PARTY.txt`. Harper's logo was
+designed by Lukas Werner.
 
 ## Gifts
 

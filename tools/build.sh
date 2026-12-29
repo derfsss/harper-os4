@@ -30,6 +30,10 @@ alive() {
 # The date in the program's $VER string.
 HARPER_BUILD_DATE="$(date +%-d.%-m.%Y)"
 export HARPER_BUILD_DATE
+# The port's own version: 1.<number of commits of this repository>.
+HARPER_PORT_VERSION="1.$(git rev-list --count HEAD)"
+export HARPER_PORT_VERSION
+echo "== version: $HARPER_PORT_VERSION ($HARPER_BUILD_DATE)"
 # The compiler image the linker wrapper uses. The clib4 SDK in it is linked
 # into the program, so it decides the pthread code, whatever clib4.library is
 # installed. clib4-dev:os4-gcc15 is a local image with the clib4 2.6 SDK.
