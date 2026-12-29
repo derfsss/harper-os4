@@ -1,5 +1,8 @@
 # Status
 
+Released: 1.9 (2026-12-29), built from tag `v1.9` with the fixed compiler
+(`RUST_TOOLCHAIN_AMIGA=amigaos-abi`, no `-maix-struct-return`).
+
 Harper v3.4.0, `harper-cli` only. Tested on AmigaOS 4.1 Final Edition with
 clib4.library 2.6 (SDK and library of derfsss/clib4 530ba0e0), on QEMU
 AmigaOne and on an AmigaOne X5000 (2026-12-29).
@@ -30,9 +33,7 @@ AmigaOne and on an AmigaOne X5000 (2026-12-29).
 ## Not done yet
 
 - A look at the output in a real Shell window.
-- Stack: `lint` used 72 KB of the main task's 1 MB on the X5000. The 1 MB is
-  the `$STACK` cookie of Rust's std; the 2 MB cookie in `platform.rs` has no
-  effect and should go.
+- Stack: `lint` used 72 KB of the main task's 1 MB on the X5000 (the `$STACK`
+  cookie of Rust's std); other commands are not measured.
 - `harper-ls`, the language server: it compiles for the target with more
   patched crates, but is not part of this project yet.
-- A release archive with a readme and an icon.
