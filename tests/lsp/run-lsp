@@ -1,0 +1,7 @@
+FailAt 21
+CD SYS:Test/harper/docs
+Run >NIL: python SYS:Test/harper/lsp/feed.py PIPE:harperlsp 40 SYS:Test/harper/lsp/msg/1.msg SYS:Test/harper/lsp/msg/2.msg SYS:Test/harper/lsp/msg/3.msg SYS:Test/harper/lsp/msg/4.msg SYS:Test/harper/lsp/msg/5.msg SYS:Test/harper/lsp/msg/6.msg
+SYS:Test/harper/harper-ls --stdio <PIPE:harperlsp >SYS:Test/harper/lsp/amiga.out *>SYS:Test/harper/lsp/amiga.err
+Echo "== harper-ls ended, rc $RC"
+Version SYS:Test/harper/harper-ls FULL
+Version SYS:Test/harper/harper-cli FULL

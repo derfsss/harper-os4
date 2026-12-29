@@ -1,8 +1,9 @@
 # harper-os4
 
 The AmigaOS 4 port of [Harper](https://github.com/Automattic/harper), the
-offline grammar and spelling checker. It builds `harper-cli` as an AmigaOS
-Shell command for `powerpc-unknown-amigaos`.
+offline grammar and spelling checker. It builds `harper-cli`, an AmigaOS
+Shell command, and the language server `harper-ls` for
+`powerpc-unknown-amigaos`.
 
 Status: work in progress. See [STATUS.md](STATUS.md).
 
@@ -26,20 +27,20 @@ image set up as in rust-amigaos4-crate's `docs/getting-started.md`:
 
 ```bash
 git submodule update --init
-tools/build.sh           # -> build/amigaos/harper-cli
+tools/build.sh           # -> build/amigaos/harper-cli and harper-ls
 tools/build.sh check     # cargo check only
-tools/build.sh host      # -> build/host/harper-cli, the tests' reference
+tools/build.sh host      # -> build/host/, the tests' reference
 ```
 
 The release build takes about ten minutes.
 
 ## Running on AmigaOS 4
 
-Needs clib4.library 2.5 or newer in `LIBS:`.
+Needs clib4.library 2.6 or newer in `LIBS:`. See [doc/README.md](doc/README.md).
 
 ```
 harper-cli lint Work:text/letter.md
-harper-cli lint --format compact Work:src/main.c
+harper-cli lint --format compact Work:src/#?.c
 ```
 
 The user dictionary is `ENVARC:Harper/dictionary.txt`.

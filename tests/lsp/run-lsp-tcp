@@ -1,0 +1,5 @@
+FailAt 21
+CD SYS:Test/harper/docs
+Run >NIL: *>SYS:Test/harper/lsp/amiga-tcp.err SYS:Test/harper/harper-ls
+python SYS:Test/harper/lsp/tcp.py SYS:Test/harper/lsp/amiga-tcp.out 40 SYS:Test/harper/lsp/msg/1.msg SYS:Test/harper/lsp/msg/2.msg SYS:Test/harper/lsp/msg/3.msg SYS:Test/harper/lsp/msg/4.msg SYS:Test/harper/lsp/msg/5.msg SYS:Test/harper/lsp/msg/6.msg
+Echo "== tcp session ended, rc $RC"
