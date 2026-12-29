@@ -20,7 +20,8 @@ AmigaOne and on an AmigaOne X5000 (2026-12-29).
   program then needs clib4.library 2.6.
 - `lint` returns 5 (WARN) when it finds lints and 0 when it finds none; a
   failure returns 20.
-- Reports are plain ASCII without colour; the default dictionaries are in
+- Reports are ISO 8859-1 without colour (ASCII for what it lacks, JSON with
+  `\u` escapes); the default dictionaries are in
   `ENVARC:Harper/`.
 
 ## Known problems

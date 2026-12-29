@@ -11,9 +11,18 @@ index fe8fc69c..c6a05f84 100644
              *self,
              doc,
 diff --git a/harper-cli/src/lint.rs b/harper-cli/src/lint.rs
-index 00620dc8..4db34e91 100644
+index 00620dc8..51fa1ccf 100644
 --- a/harper-cli/src/lint.rs
 +++ b/harper-cli/src/lint.rs
+@@ -341,7 +341,7 @@ pub fn lint(
+ 
+     match report_mode {
+         ReportStyle::Json => {
+-            println!("{}", serde_json::to_string_pretty(&json_results)?);
++            println!("{}", crate::platform::json(serde_json::to_string_pretty(&json_results)?));
+         }
+         ReportStyle::Compact => {}
+         _ => {
 @@ -358,7 +358,7 @@ pub fn lint(
      }
  
@@ -50,7 +59,7 @@ index 00620dc8..4db34e91 100644
                  })
              })
 diff --git a/harper-cli/src/lint_reporter.rs b/harper-cli/src/lint_reporter.rs
-index 054cb7a3..baba83b0 100644
+index 054cb7a3..70dc7140 100644
 --- a/harper-cli/src/lint_reporter.rs
 +++ b/harper-cli/src/lint_reporter.rs
 @@ -95,7 +95,8 @@ pub fn single_input_report(
@@ -63,8 +72,17 @@ index 054cb7a3..baba83b0 100644
  
              for (rule_name, lints) in named_lints {
                  for lint in lints {
+@@ -119,7 +120,7 @@ pub fn single_input_report(
+             }
+ 
+             let report = report_builder.finish();
+-            report.print((&input_identifier, Source::from(source))).ok();
++            report.write((&input_identifier, Source::from(source)), crate::platform::stdout()).ok();
+         }
+     }
+ 
 diff --git a/harper-cli/src/main.rs b/harper-cli/src/main.rs
-index e3d5c08d..1b793db1 100644
+index e3d5c08d..056b7ef8 100644
 --- a/harper-cli/src/main.rs
 +++ b/harper-cli/src/main.rs
 @@ -12,7 +12,6 @@ use anyhow::anyhow;
@@ -75,7 +93,29 @@ index e3d5c08d..1b793db1 100644
  use hashbrown::HashMap;
  use serde::Serialize;
  use serde_json::Value;
-@@ -37,6 +36,7 @@ mod input;
+@@ -30,6 +29,21 @@ use harper_core::{
+ use harper_pos_utils::{BrillChunker, BrillTagger, BurnChunkerCpu};
+ use harper_stats::Stats;
+ 
++// Output goes through `platform::Console`, which converts it for a console
++// without UTF-8. These stand in for the macros of the standard library in
++// this file and in the modules below.
++macro_rules! println {
++    () => { crate::platform::stdout().print(format_args!(""), true) };
++    ($($arg:tt)*) => { crate::platform::stdout().print(format_args!($($arg)*), true) };
++}
++macro_rules! print {
++    ($($arg:tt)*) => { crate::platform::stdout().print(format_args!($($arg)*), false) };
++}
++macro_rules! eprintln {
++    () => { crate::platform::stderr().print(format_args!(""), true) };
++    ($($arg:tt)*) => { crate::platform::stderr().print(format_args!($($arg)*), true) };
++}
++
+ mod annotate;
+ #[cfg(feature = "training")]
+ mod context_ranker_data;
+@@ -37,6 +51,7 @@ mod input;
  mod lint;
  mod lint_engine;
  mod lint_reporter;
@@ -83,7 +123,7 @@ index e3d5c08d..1b793db1 100644
  
  use crate::lint::{OutputFormat, lint};
  
-@@ -85,10 +85,10 @@ enum Args {
+@@ -85,10 +100,10 @@ enum Args {
          #[arg(short, long, default_value = "us")]
          dialect: String,
          /// Path to the user dictionary.
@@ -96,7 +136,7 @@ index e3d5c08d..1b793db1 100644
          file_dict_path: PathBuf,
          /// Path to a Weirpack file to load. May be supplied multiple times.
          #[arg(long, value_name = "WEIRPACK")]
-@@ -292,7 +292,8 @@ enum Args {
+@@ -292,7 +307,8 @@ enum Args {
  fn main() -> anyhow::Result<()> {
      let cli = Cli::parse();
  
@@ -106,7 +146,16 @@ index e3d5c08d..1b793db1 100644
      if !color {
          yansi::disable();
      }
-@@ -371,7 +372,8 @@ fn main() -> anyhow::Result<()> {
+@@ -347,7 +363,7 @@ fn main() -> anyhow::Result<()> {
+             let (doc, _) = input.load(markdown_options, &curated_dictionary)?;
+ 
+             for token in doc.tokens() {
+-                let json = serde_json::to_string(&token)?;
++                let json = platform::json(serde_json::to_string(&token)?);
+                 println!("{json}");
+             }
+ 
+@@ -371,7 +387,8 @@ fn main() -> anyhow::Result<()> {
              let mut report_builder = Report::build(
                  ReportKind::Custom("Spans", primary_color),
                  (&input_identifier, 0..0),
@@ -116,7 +165,43 @@ index e3d5c08d..1b793db1 100644
              let mut color = primary_color;
  
              for token in doc.tokens().filter(|t| {
-@@ -1061,6 +1063,9 @@ fn main() -> anyhow::Result<()> {
+@@ -397,7 +414,7 @@ fn main() -> anyhow::Result<()> {
+             }
+ 
+             let report = report_builder.finish();
+-            report.print((&input_identifier, Source::from(source)))?;
++            report.write((&input_identifier, Source::from(source)), platform::stdout())?;
+ 
+             Ok(())
+         }
+@@ -433,7 +450,7 @@ fn main() -> anyhow::Result<()> {
+                         &[]
+                     }),
+                 )
+-                .print((input_identifier.as_ref(), Source::from(source)))?;
++                .write((input_identifier.as_ref(), Source::from(source)), platform::stdout())?;
+ 
+             Ok(())
+         }
+@@ -480,7 +497,7 @@ fn main() -> anyhow::Result<()> {
+                 );
+ 
+                 let json = brief.then(String::new).unwrap_or_else(|| {
+-                    format!("\n{}", serde_json::to_string_pretty(&meta).unwrap())
++                    format!("\n{}", platform::json(serde_json::to_string_pretty(&meta).unwrap()))
+                 });
+                 println!("{}: {} {}{}", word, flags, emojis, json);
+             }
+@@ -590,7 +607,7 @@ fn main() -> anyhow::Result<()> {
+                 );
+             }
+ 
+-            println!("{}", serde_json::to_string_pretty(&configs).unwrap());
++            println!("{}", platform::json(serde_json::to_string_pretty(&configs).unwrap()));
+ 
+             Ok(())
+         }
+@@ -1061,6 +1078,9 @@ fn main() -> anyhow::Result<()> {
  
                  if color {
                      print!("\x1b[33m{}\x1b[0m", txt);
@@ -128,20 +213,21 @@ index e3d5c08d..1b793db1 100644
                  }
 diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
 new file mode 100644
-index 00000000..a3d9c7fb
+index 00000000..26b5b469
 --- /dev/null
 +++ b/harper-cli/src/platform.rs
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,237 @@
 +//! Differences between the platforms `harper-cli` runs on.
 +//!
 +//! AmigaOS has no home directory, and its console shows neither UTF-8 nor
-+//! 24-bit colour, so it gets its own default paths and plain ASCII output.
++//! 24-bit colour, so it gets its own default paths and output without colour
++//! in ISO 8859-1, with ASCII for what that character set lacks.
 +
 +use std::ffi::OsString;
 +
 +use ariadne::Config;
 +
-+/// Whether output is limited to ASCII without colour. Always on AmigaOS;
++/// Whether output is without colour and for a console that has no UTF-8. Always on AmigaOS;
 +/// elsewhere when `HARPER_PLAIN_TEXT` is set, to compare output with it.
 +pub fn plain_text() -> bool {
 +    cfg!(target_os = "amigaos") || std::env::var_os("HARPER_PLAIN_TEXT").is_some()
@@ -217,4 +303,154 @@ index 00000000..a3d9c7fb
 +#[cfg(not(target_os = "amigaos"))]
 +pub fn lints_found() -> anyhow::Result<()> {
 +    anyhow::bail!("Lints were found");
++}
++
++/// One character as the AmigaOS console shows it: ISO 8859-1 where that has
++/// the character, else the nearest ASCII, else `?`.
++fn console_char(c: char, out: &mut Vec<u8>) {
++    match c {
++        '\0'..='\x7f' => out.push(c as u8),
++        '\u{a0}'..='\u{ff}' => out.push(c as u32 as u8),
++        '\u{2018}' | '\u{2019}' | '\u{201a}' | '\u{2032}' | '\u{2b9}' => out.push(b'\''),
++        '\u{201c}' | '\u{201d}' | '\u{201e}' | '\u{2033}' => out.push(b'"'),
++        '\u{2010}'..='\u{2015}' | '\u{2212}' | '\u{2500}' => out.push(b'-'),
++        '\u{2026}' => out.extend_from_slice(b"..."),
++        '\u{2192}' => out.extend_from_slice(b"->"),
++        '\u{2190}' => out.extend_from_slice(b"<-"),
++        '\u{2194}' => out.extend_from_slice(b"<->"),
++        '\u{2022}' => out.push(0xb7),
++        '\u{2002}'..='\u{200a}' | '\u{202f}' => out.push(b' '),
++        // Zero-width characters and variation selectors.
++        '\u{200b}'..='\u{200f}' | '\u{2060}' | '\u{feff}' | '\u{fe00}'..='\u{fe0f}' => {}
++        _ => out.push(b'?'),
++    }
++}
++
++/// Text as bytes for the console.
++pub fn console_bytes(text: &str) -> Vec<u8> {
++    let mut out = Vec::with_capacity(text.len());
++    for c in text.chars() {
++        console_char(c, &mut out);
++    }
++    out
++}
++
++/// JSON for output: in plain-text mode every character outside ASCII becomes
++/// a `\uXXXX` escape, so the JSON stays valid and complete.
++pub fn json(text: String) -> String {
++    if !plain_text() || text.is_ascii() {
++        return text;
++    }
++    let mut out = String::with_capacity(text.len());
++    let mut units = [0u16; 2];
++    for c in text.chars() {
++        if c.is_ascii() {
++            out.push(c);
++        } else {
++            for unit in c.encode_utf16(&mut units) {
++                out.push_str(&format!("\\u{unit:04x}"));
++            }
++        }
++    }
++    out
++}
++
++/// Standard output or standard error. In plain-text mode the text is
++/// converted with [`console_bytes`].
++pub struct Console {
++    err: bool,
++    /// The start of a UTF-8 sequence that the next write completes.
++    pending: Vec<u8>,
++}
++
++/// Standard output, for the console.
++pub fn stdout() -> Console {
++    Console {
++        err: false,
++        pending: Vec::new(),
++    }
++}
++
++/// Standard error, for the console.
++pub fn stderr() -> Console {
++    Console {
++        err: true,
++        pending: Vec::new(),
++    }
++}
++
++impl Console {
++    fn raw(&self, bytes: &[u8]) -> std::io::Result<()> {
++        use std::io::Write;
++
++        if self.err {
++            std::io::stderr().lock().write_all(bytes)
++        } else {
++            std::io::stdout().lock().write_all(bytes)
++        }
++    }
++
++    /// Writes formatted text. Like `println!`, it panics if that fails.
++    pub fn print(mut self, args: std::fmt::Arguments, newline: bool) {
++        use std::io::Write;
++
++        let mut text = args.to_string();
++        if newline {
++            text.push('\n');
++        }
++        if let Err(err) = self.write_all(text.as_bytes()) {
++            panic!("failed printing: {err}");
++        }
++    }
++}
++
++impl std::io::Write for Console {
++    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
++        if !plain_text() {
++            self.raw(buf)?;
++            return Ok(buf.len());
++        }
++        self.pending.extend_from_slice(buf);
++        let valid = match std::str::from_utf8(&self.pending) {
++            Ok(_) => self.pending.len(),
++            // An incomplete sequence at the end waits for the next write.
++            Err(err) if err.error_len().is_none() => err.valid_up_to(),
++            Err(_) => self.pending.len(),
++        };
++        let text = String::from_utf8_lossy(&self.pending[..valid]).into_owned();
++        self.pending.drain(..valid);
++        self.raw(&console_bytes(&text))?;
++        Ok(buf.len())
++    }
++
++    fn flush(&mut self) -> std::io::Result<()> {
++        if self.err {
++            std::io::stderr().flush()
++        } else {
++            std::io::stdout().flush()
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::console_bytes;
++
++    #[test]
++    fn latin1_stays_one_byte() {
++        assert_eq!(console_bytes("cr\u{e8}me"), b"cr\xe8me");
++    }
++
++    #[test]
++    fn typographic_characters_become_ascii() {
++        assert_eq!(
++            console_bytes("\u{201c}a\u{201d} \u{2013} b\u{2019}s\u{2026}"),
++            b"\"a\" - b's..."
++        );
++    }
++
++    #[test]
++    fn unknown_characters_become_question_marks() {
++        assert_eq!(console_bytes("\u{1f4e6}\u{4eba}"), b"??");
++    }
 +}

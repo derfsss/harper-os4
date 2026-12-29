@@ -40,7 +40,10 @@ line.
 
 ## Notes
 
-- Reports are plain ASCII without colour.
+- Reports have no colour and are in ISO 8859-1, the character set of the
+  Shell. Characters it lacks are shown in ASCII: a dash as `-`, curved quotes
+  as straight ones, and anything else as `?`. JSON output is ASCII, with
+  `\u` escapes.
 - The program is large and takes a few seconds to start: checking a short
   file takes about 9 seconds on an X5000.
 - The language server `harper-ls` is not part of this port yet.

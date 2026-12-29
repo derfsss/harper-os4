@@ -22,3 +22,6 @@ metadata              metadata apple run their
 nominal-phrases       nominal-phrases demo.md
 nominal-phrases-err   nominal-phrases errors.md
 nominal-phrases-rs    nominal-phrases comments.rs
+lint-compact-typography  lint --format compact typography.md
+lint-default-typography  lint typography.md
+lint-json-typography     lint --format json typography.md

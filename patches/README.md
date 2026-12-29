@@ -6,8 +6,11 @@
 it is in `harper-cli`:
 
 - `src/platform.rs` (new): default dictionary paths in `ENVARC:Harper/`
-  (AmigaOS has no home directory), ASCII reports without colour (the console
-  shows neither UTF-8 nor 24-bit colour), and the `$VER` and `$STACK` cookies.
+  (AmigaOS has no home directory), reports without colour in ISO 8859-1 with
+  ASCII for what it lacks and `\u` escapes in JSON (the console shows neither
+  UTF-8 nor 24-bit colour), and the `$VER` cookie.
+- `main.rs`: `println!`, `print!` and `eprintln!` of its own, which send all
+  output through that conversion.
 - `main.rs`, `annotate.rs`, `lint.rs`, `lint_reporter.rs`: use the above.
 - `lint.rs`: on AmigaOS `lint` ends with return code 5 (WARN) when it found
   lints, where other systems get an error.
