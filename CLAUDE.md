@@ -1,7 +1,9 @@
 # CLAUDE.md: harper-os4
 
 The AmigaOS 4 port of Automattic's Harper. Goal (user, 2026-12-28): `harper-cli`
-as a polished Shell command first. Private repo derfsss/harper-os4.
+as a polished Shell command first; then (user, 2026-12-29) the full port,
+which added `harper-ls`. Private repo derfsss/harper-os4. Released: 1.9;
+later work is local until the user says to push.
 
 ## Rules
 
@@ -43,5 +45,15 @@ as a polished Shell command first. Private repo derfsss/harper-os4.
 - cc-rs does not pass `-mcrt=clib4`: without the `CFLAGS` in
   `cargo/amigaos.toml` the C code is compiled against newlib.
 - `strip = true` makes a file AmigaOS will not load; `"debuginfo"` works.
+- The release build needs `RUST_TOOLCHAIN_AMIGA=amigaos-abi` (struct return
+  and `patches/rust-std-no-dirfd.patch`); the std is rebuilt in the WSL
+  worktree `~/amigaos-rust-abi` with `BOOTSTRAP_SKIP_TARGET_SANITY=1` and
+  `amiga/bin` in `PATH`.
+- clib4's `accept()` gives a blocking socket (by design, as Linux), and
+  `dirfd()` gives 0 for a directory stream (clib4 issue 225).
+- A `harper-ls` session on QEMU needs 40 s between messages; the server
+  waits for the answer to its `workspace/configuration` request (id 0).
+- With the PC under load a release build takes 25 minutes and cargo's lines
+  do not reach a redirected log until the end.
 - A new Harper release: move the submodule, `tools/build.sh lock`, check that
   the versions in `patches/` still match `Cargo.lock.amigaos`.

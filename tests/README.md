@@ -25,14 +25,23 @@ the files in the report changes from run to run.
 configuration (`docs/lsdict.words` as the user dictionary), code actions,
 shutdown, exit.
 
-1. `python3 tests/lsp/make.py tests/docs <out>/tests/lsp/msg` writes the six
-   messages.
-2. Host, in `tests/docs`:
-   `python3 ../lsp/feed.py - 2 <msg>/1.msg ... | harper-ls --stdio > host.out`.
-3. On the Amiga: copy `harper-ls`, `docs/`, and `lsp/` with `msg/` to
-   `SYS:Test/harper`, then `Execute SYS:Test/harper/lsp/run-lsp` (standard
-   input and output, through `PIPE:`) and `run-lsp-tcp` (TCP). They take about
-   five minutes each on QEMU: the messages are sent 40 seconds apart.
-4. Fetch `lsp/amiga.out` and `lsp/amiga-tcp.out`, then
-   `python3 tests/lsp/compare.py host.out amiga.out`. It compares the messages
-   as JSON, and fails when the dictionary of the configuration was not used.
+A second session, for paths, gives the root of the workspace
+(`file:///SYS/Test/harper/docs`), `userdict.txt` (ISO 8859-1, relative to the
+root) and `SYS:Test/harper/docs/lsdict2.words`; the server is started in
+`RAM:`. The host's messages name the same folders in its own syntax, and
+`lsdict.words` for `userdict.txt`.
+
+1. `tests/lsp/host.sh` writes the messages (`msg/`, `msg-paths/` for the
+   Amiga) and runs the three sessions with the host build: `host.out`,
+   `host-tcp.out`, `host-paths.out` in `<out>/tests/lsp`.
+2. On the Amiga: copy `harper-ls`, `docs/`, and `lsp/` with `msg/` and
+   `msg-paths/` to `SYS:Test/harper`, then `Execute` each of
+   `SYS:Test/harper/lsp/run-lsp` (standard input and output, through `PIPE:`),
+   `run-lsp-tcp` and `run-lsp-paths`. They take about five minutes each on
+   QEMU: the messages are sent 40 seconds apart.
+3. Fetch `lsp/amiga#?.out`, then
+   `python3 tests/lsp/compare.py host.out amiga.out`, the same for
+   `amiga-tcp.out`, and
+   `compare.py host-paths.out amiga-paths.out grammer becuase`. It compares
+   the messages as JSON, and fails when a word of the configuration's
+   dictionaries is reported.

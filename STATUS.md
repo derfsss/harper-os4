@@ -15,7 +15,8 @@ request 4) and `patches/rust-std-no-dirfd.patch`
 ## Works
 
 `harper-cli` (42 cases in `tests/cases.txt`, the same output as a host build
-of the same sources, byte for byte, on QEMU, 2026-12-29):
+of the same sources, byte for byte, on QEMU, 2026-12-29, with 1.13; its
+sources have not changed since):
 
 - `lint` in all three formats, `annotate`, `spans`, `metadata`,
   `nominal-phrases`, `forms`, `config`, `words`, `compounds`,
@@ -32,13 +33,16 @@ of the same sources, byte for byte, on QEMU, 2026-12-29):
   `clib4-dev:os4-gcc15`).
 - The default dictionaries are in `ENVARC:Harper/`.
 
-`harper-ls` (`tests/lsp`, a scripted session: initialize, open a document,
+`harper-ls` (`tests/lsp`, scripted sessions: initialize, open a document,
 configuration, code actions, shutdown; the answers are the same JSON as the
-host build's, on QEMU, 2026-12-29):
+host build's, on QEMU, 2026-12-29, with 1.16; over standard input and output
+without the paths also with 1.15):
 
 - Over standard input and output (`--stdio`) and over TCP (127.0.0.1:4000).
-- The client's configuration is applied; paths in it may be AmigaOS paths.
-- Its files are in `ENVARC:Harper/`, shared with `harper-cli`.
+- The client's configuration is applied: a workspace root from the client, a
+  dictionary relative to it, one given as `Volume:drawer/file`, and a
+  dictionary in ISO 8859-1.
+- Its default files are in `ENVARC:Harper/`, shared with `harper-cli`.
 
 ## Known problems
 
@@ -46,7 +50,7 @@ host build's, on QEMU, 2026-12-29):
 |---|---|
 | rustc returns structs of up to 8 bytes differently from ppc-amigaos-gcc. | Fix proposed: AmigaLabs/rust pull request 4. The default build still uses the `amigaos` toolchain and compiles the C code with `-maix-struct-return` (`cargo/amigaos.toml`) until the toolchain has the fix. |
 | clib4's `dirfd()` returns 0 for a stream from `opendir()` (derfsss/clib4 issue 225). Rust's std checks that descriptor, so a program without standard input aborts after reading a drawer. | `patches/rust-std-no-dirfd.patch` takes the call out of std; not yet proposed to AmigaLabs/rust. With the `amigaos` toolchain, `lint` of a drawer or a pattern needs an input stream. |
-| Start-up: Harper builds its dictionary on every start. `lint` of a 7-line file takes 9.1 s on the X5000 (1.9, average of 3 runs) and about 20 s on QEMU; the host build takes 0.7 s. It uses about 170 MB of memory (host build). | In Harper's own code (`harper-core`); left as it is. |
+| Start-up: Harper builds its dictionary on every start. `lint` of a 7-line file takes 9.1 s on the X5000 (1.9, average of 3 runs) and about 20 s on QEMU; the host build takes 0.7 s. Each program uses about 170 MB of memory (host builds; `harper-ls` 169 MB, average of 3 sessions). | In Harper's own code (`harper-core`); left as it is. |
 | The executables are 66 MB (`harper-cli`) and 71 MB (`harper-ls`): dictionary, models and 28 tree-sitter grammars. | Left as it is. |
 | In a report, a character that becomes more than one (`...` for an ellipsis, `->` for an arrow) moves the marks under the rest of that line to the left. | Open. |
 

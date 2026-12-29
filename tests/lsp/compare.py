@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Compare what harper-ls wrote in the test session on two machines.
 
-    compare.py <host output> <Amiga output>
+    compare.py <host output> <Amiga output> [<word>...]
 
-The messages are compared as JSON, in the order they were written.
+The messages are compared as JSON, in the order they were written. The words
+("grammer" when none is given) are in the dictionaries the configuration
+names: if the Amiga reports one, the configuration was not applied.
 """
 import json
 import sys
@@ -46,9 +48,8 @@ for number in range(max(len(host), len(amiga))):
         print("  Amiga: %s" % json.dumps(b, sort_keys=True)[:300])
 diagnostics = sum(len(m.get("params", {}).get("diagnostics", [])) for m in amiga
                   if m.get("method") == "textDocument/publishDiagnostics")
-# "grammer" is in the user dictionary that the configuration names: if it is
-# reported, the configuration was not applied.
-ignored = "grammer" not in json.dumps(amiga)
+words = sys.argv[3:] or ["grammer"]
+ignored = not [word for word in words if word in json.dumps(amiga)]
 print("== %d not the same; the Amiga sent %d diagnostics; configuration applied: %s"
       % (wrong, diagnostics, ignored))
 sys.exit(1 if wrong or not diagnostics or not ignored else 0)

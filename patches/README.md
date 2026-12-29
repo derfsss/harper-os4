@@ -3,7 +3,7 @@
 ## Harper itself
 
 `harper-amigaos.patch` holds every change to the `harper/` submodule, in
-`harper-cli` and `harper-ls`.
+`harper-cli`, `harper-ls` and `harper-dictionary-wordlist`.
 
 `harper-cli`:
 
@@ -28,7 +28,8 @@
 - `src/platform.rs` (new): settings and data in `ENVARC:Harper/`, the `$VER`
   string, and paths of the settings resolved for AmigaOS (`Volume:drawer` is
   absolute).
-- `config.rs`, `main.rs`: use it.
+- `config.rs`, `main.rs`, `backend.rs`: use it. A file or dictionary that is
+  not valid UTF-8 is read as ISO 8859-1 (`harper-dictionary-wordlist` too).
 
 `tools/build.sh` applies it. After editing files in `harper/`, run
 `tools/refresh-patch.sh` to write the patch again.

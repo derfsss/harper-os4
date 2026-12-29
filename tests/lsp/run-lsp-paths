@@ -1,0 +1,7 @@
+FailAt 21
+CD RAM:
+Run >NIL: python SYS:Test/harper/lsp/feed.py PIPE:harperlsp 40 SYS:Test/harper/lsp/msg-paths/1.msg SYS:Test/harper/lsp/msg-paths/2.msg SYS:Test/harper/lsp/msg-paths/3.msg SYS:Test/harper/lsp/msg-paths/4.msg SYS:Test/harper/lsp/msg-paths/5.msg SYS:Test/harper/lsp/msg-paths/6.msg
+SYS:Test/harper/harper-ls --stdio <PIPE:harperlsp >SYS:Test/harper/lsp/amiga-paths.out *>SYS:Test/harper/lsp/amiga-paths.err
+Echo "== harper-ls ended, rc $RC"
+Version SYS:Test/harper/harper-ls FULL
+List ENVARC:Harper
