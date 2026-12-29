@@ -5,7 +5,7 @@
 
 The session: initialize, open errors.md, answer the server's request for the
 configuration (its first request, id 0), ask for the code actions of the
-first line, shut down, exit. The configuration names userdict.txt as the
+first line, shut down, exit. The configuration names lsdict.words as the
 user dictionary, so the server must run in the docs folder; "grammer" is
 in that dictionary and must not be reported. The document is sent in the message, so the URI
 needs no file behind it and is the same on every machine.
@@ -24,7 +24,7 @@ messages = [
      "params": {"processId": None, "rootUri": None, "capabilities": {}}},
     {"jsonrpc": "2.0", "method": "textDocument/didOpen",
      "params": {"textDocument": {"uri": uri, "languageId": "markdown", "version": 1, "text": text}}},
-    {"jsonrpc": "2.0", "id": 0, "result": [{"harper-ls": {"userDictPath": "userdict.txt"}}]},
+    {"jsonrpc": "2.0", "id": 0, "result": [{"harper-ls": {"userDictPath": "lsdict.words"}}]},
     {"jsonrpc": "2.0", "id": 2, "method": "textDocument/codeAction",
      "params": {"textDocument": {"uri": uri},
                 "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 200}},

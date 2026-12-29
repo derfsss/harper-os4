@@ -870,6 +870,63 @@ index 00000000..c1c073a3
 +        assert_eq!(console_bytes("\u{1f4e6}\u{4eba}"), b"??");
 +    }
 +}
+diff --git a/harper-dictionary-wordlist/src/lib.rs b/harper-dictionary-wordlist/src/lib.rs
+index ff3466b5..afd092f2 100644
+--- a/harper-dictionary-wordlist/src/lib.rs
++++ b/harper-dictionary-wordlist/src/lib.rs
+@@ -47,6 +47,21 @@ pub async fn load_dict(path: impl AsRef<Path>, dialect: Dialect) -> Result<Mutab
+     dict_from_word_list(read, dialect).await
+ }
+ 
++/// Bytes as text. They must be UTF-8; on AmigaOS, where editors save
++/// ISO 8859-1, bytes that are not valid UTF-8 are read as that.
++fn text_from_bytes(bytes: Vec<u8>) -> Result<String> {
++    match String::from_utf8(bytes) {
++        Ok(text) => Ok(text),
++        #[cfg(target_os = "amigaos")]
++        Err(err) => Ok(err.into_bytes().iter().map(|&b| b as char).collect()),
++        #[cfg(not(target_os = "amigaos"))]
++        Err(_) => Err(std::io::Error::new(
++            std::io::ErrorKind::InvalidData,
++            "stream did not contain valid UTF-8",
++        )),
++    }
++}
++
+ /// Load a dictionary from a list of words.
+ /// It could definitely be optimized to use less memory.
+ /// Right now it isn't an issue.
+@@ -54,9 +69,10 @@ async fn dict_from_word_list(
+     mut r: impl AsyncRead + Unpin,
+     dialect: Dialect,
+ ) -> Result<MutableDictionary> {
+-    let mut str = String::new();
++    let mut bytes = Vec::new();
+ 
+-    r.read_to_string(&mut str).await?;
++    r.read_to_end(&mut bytes).await?;
++    let str = text_from_bytes(bytes)?;
+ 
+     let mut dict = MutableDictionary::new();
+     dict.extend_words(str.lines().map(|l| {
+diff --git a/harper-ls/src/backend.rs b/harper-ls/src/backend.rs
+index 622340f7..bec77f98 100644
+--- a/harper-ls/src/backend.rs
++++ b/harper-ls/src/backend.rs
+@@ -227,11 +227,12 @@ impl Backend {
+     }
+ 
+     async fn update_document_from_file(&self, uri: &Uri, language_id: Option<&str>) -> Result<()> {
+-        let content = tokio::fs::read_to_string(
++        let content = tokio::fs::read(
+             uri.to_file_path()
+                 .ok_or_else(|| anyhow!("Unable to convert URL to file path."))?,
+         )
+         .await
++        .and_then(crate::platform::text_from_bytes)
+         .with_context(|| format!("Unable to read from file {uri:?}"))?;
+ 
+         self.update_document(uri, &content, language_id).await
 diff --git a/harper-ls/src/config.rs b/harper-ls/src/config.rs
 index 2f438990..44b7be5b 100644
 --- a/harper-ls/src/config.rs
@@ -978,10 +1035,10 @@ index 80a00baf..95cd0689 100644
  use backend::Backend;
 diff --git a/harper-ls/src/platform.rs b/harper-ls/src/platform.rs
 new file mode 100644
-index 00000000..fc90c94a
+index 00000000..bb8d95c2
 --- /dev/null
 +++ b/harper-ls/src/platform.rs
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,93 @@
 +//! Differences between the platforms `harper-ls` runs on.
 +//!
 +//! AmigaOS has no home directory: its settings and data are in
@@ -1013,6 +1070,21 @@ index 00000000..fc90c94a
 +#[cfg(target_os = "amigaos")]
 +pub fn data_dir() -> PathBuf {
 +    PathBuf::from("ENVARC:Harper")
++}
++
++/// Bytes as text. They must be UTF-8; on AmigaOS, where editors save
++/// ISO 8859-1, bytes that are not valid UTF-8 are read as that.
++pub fn text_from_bytes(bytes: Vec<u8>) -> std::io::Result<String> {
++    match String::from_utf8(bytes) {
++        Ok(text) => Ok(text),
++        #[cfg(target_os = "amigaos")]
++        Err(err) => Ok(err.into_bytes().iter().map(|&b| b as char).collect()),
++        #[cfg(not(target_os = "amigaos"))]
++        Err(_) => Err(std::io::Error::new(
++            std::io::ErrorKind::InvalidData,
++            "stream did not contain valid UTF-8",
++        )),
++    }
 +}
 +
 +/// The root of the workspace as an absolute path that the paths of the
