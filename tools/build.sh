@@ -30,6 +30,11 @@ alive() {
 # The date in the program's $VER string.
 HARPER_BUILD_DATE="$(date +%-d.%-m.%Y)"
 export HARPER_BUILD_DATE
+# The compiler image the linker wrapper uses. The clib4 SDK in it is linked
+# into the program, so it decides the pthread code, whatever clib4.library is
+# installed. clib4-dev:os4-gcc15 is a local image with the clib4 2.6 SDK.
+export AMIGA_GCC_IMAGE="${AMIGA_GCC_IMAGE:-clib4-dev:os4-gcc15}"
+echo "== compiler image: $AMIGA_GCC_IMAGE"
 
 [ -f harper/Cargo.toml ] && [ -x amigaos4/tools/ppc-amigaos-gcc ] || {
     echo "submodules missing: run git submodule update --init" >&2; exit 1; }

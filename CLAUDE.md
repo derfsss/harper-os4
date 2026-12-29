@@ -25,13 +25,15 @@ as a polished Shell command first. Private repo derfsss/harper-os4.
 
 ## Facts that cost time
 
-- Without an error stream `pthread_create` fails with EAGAIN (clib4 issue
-  #647, closed): `lint` then dies in rayon's thread pool, exit 20, "freed
-  signals 00000001". The code is in `libpthread.a`, linked into the program
-  from the compiler image's clib4 SDK (2.5 in os4-gcc15-3.6.1); a newer
-  clib4.library does not change it, only relinking against SDK 2.6 does.
-  A DevHub run has no error stream: add `*>file` to the command.
-  `--no-parallel` does not avoid the pool.
+- The clib4 SDK in the compiler image is linked into the program
+  (`libpthread.a`, `libc.a`, crt objects), so it decides the pthread code,
+  not the installed clib4.library. With the 2.5 SDK of os4-gcc15-3.6.1,
+  `pthread_create` fails with EAGAIN in a program without an error stream
+  (clib4 issue #647; a DevHub run has none): `lint` dies in rayon's pool,
+  exit 20, "freed signals 00000001". `tools/build.sh` therefore uses the local
+  image `clib4-dev:os4-gcc15` (SDK 2.6, made by the clib4 project). WSL has
+  its own Docker engine: a new image is copied in with `docker save` on
+  Windows and `docker load` in WSL.
 - cc-rs does not pass `-mcrt=clib4`: without the `CFLAGS` in
   `cargo/amigaos.toml` the C code is compiled against newlib.
 - `strip = true` makes a file AmigaOS will not load; `"debuginfo"` works.
