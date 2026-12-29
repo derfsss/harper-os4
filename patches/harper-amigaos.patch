@@ -871,18 +871,82 @@ index 00000000..c1c073a3
 +    }
 +}
 diff --git a/harper-ls/src/config.rs b/harper-ls/src/config.rs
-index 2f438990..9861c2b8 100644
+index 2f438990..44b7be5b 100644
 --- a/harper-ls/src/config.rs
 +++ b/harper-ls/src/config.rs
-@@ -1,7 +1,6 @@
+@@ -1,10 +1,8 @@
  use std::path::{Path, PathBuf};
  
  use anyhow::{Result, bail};
 -use dirs::{config_dir, data_local_dir};
  use globset::{Glob, GlobSet};
  use harper_core::{Dialect, linting::FlatConfig, parsers::MarkdownOptions};
- use resolve_path::PathResolveExt;
-@@ -218,13 +217,11 @@ impl Config {
+-use resolve_path::PathResolveExt;
+ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
+ 
+@@ -88,7 +86,7 @@ impl Config {
+     pub fn from_lsp_config(workspace_root: &Path, value: Value) -> Result<Self> {
+         let mut base = Config::default();
+ 
+-        let workspace_root = workspace_root.canonicalize()?;
++        let workspace_root = crate::platform::workspace_root(workspace_root)?;
+         let workspace_root = workspace_root.as_path();
+ 
+         let Value::Object(value) = value else {
+@@ -106,7 +104,7 @@ impl Config {
+ 
+             let path = v.as_str().unwrap();
+             if !path.is_empty() {
+-                base.user_dict_path = path.try_resolve_in(workspace_root)?.to_path_buf();
++                base.user_dict_path = crate::platform::resolve_in(path, workspace_root)?;
+             }
+         }
+ 
+@@ -117,7 +115,7 @@ impl Config {
+ 
+             let path = v.as_str().unwrap();
+             if !path.is_empty() {
+-                base.file_dict_path = path.try_resolve_in(workspace_root)?.to_path_buf();
++                base.file_dict_path = crate::platform::resolve_in(path, workspace_root)?;
+             }
+         }
+ 
+@@ -127,14 +125,12 @@ impl Config {
+             }
+             let path = v.as_str().unwrap();
+             if !path.is_empty() {
+-                base.workspace_dict_path = path.try_resolve_in(workspace_root)?.to_path_buf();
++                base.workspace_dict_path = crate::platform::resolve_in(path, workspace_root)?;
+             }
+         } else {
+             // Resolve the default path in the project root
+-            base.workspace_dict_path = base
+-                .workspace_dict_path
+-                .try_resolve_in(workspace_root)?
+-                .to_path_buf();
++            base.workspace_dict_path =
++                crate::platform::resolve_in(&base.workspace_dict_path, workspace_root)?;
+         }
+ 
+         if let Some(v) = value.get("ignoredLintsPath") {
+@@ -144,13 +140,13 @@ impl Config {
+ 
+             let path = v.as_str().unwrap();
+             if !path.is_empty() {
+-                base.ignored_lints_path = path.try_resolve_in(workspace_root)?.to_path_buf();
++                base.ignored_lints_path = crate::platform::resolve_in(path, workspace_root)?;
+             }
+         }
+ 
+         if let Some(v) = value.get("statsPath") {
+             if let Value::String(path) = v {
+-                base.stats_path = path.try_resolve_in(workspace_root)?.to_path_buf();
++                base.stats_path = crate::platform::resolve_in(path, workspace_root)?;
+             } else {
+                 bail!("statsPath must be a string.");
+             }
+@@ -218,13 +214,11 @@ impl Config {
  impl Default for Config {
      fn default() -> Self {
          Self {
@@ -914,16 +978,18 @@ index 80a00baf..95cd0689 100644
  use backend::Backend;
 diff --git a/harper-ls/src/platform.rs b/harper-ls/src/platform.rs
 new file mode 100644
-index 00000000..27f2ca5d
+index 00000000..fc90c94a
 --- /dev/null
 +++ b/harper-ls/src/platform.rs
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,78 @@
 +//! Differences between the platforms `harper-ls` runs on.
 +//!
 +//! AmigaOS has no home directory: its settings and data are in
 +//! `ENVARC:Harper/`, where `harper-cli` has its dictionaries too.
 +
-+use std::path::PathBuf;
++use std::path::{Path, PathBuf};
++
++use resolve_path::PathResolveExt;
 +
 +/// The directory of the user's settings.
 +#[cfg(not(target_os = "amigaos"))]
@@ -947,6 +1013,38 @@ index 00000000..27f2ca5d
 +#[cfg(target_os = "amigaos")]
 +pub fn data_dir() -> PathBuf {
 +    PathBuf::from("ENVARC:Harper")
++}
++
++/// The root of the workspace as an absolute path that the paths of the
++/// settings are resolved in.
++///
++/// On AmigaOS an absolute path is `Volume:drawer`, which the rest of the
++/// program does not take for one. It becomes `/Volume/drawer`, the form that
++/// std turns back into an AmigaOS path.
++pub fn workspace_root(root: &Path) -> std::io::Result<PathBuf> {
++    let root = root.canonicalize()?;
++    #[cfg(target_os = "amigaos")]
++    if let Some((volume, rest)) = root.to_str().and_then(|text| text.split_once(':')) {
++        if !volume.is_empty() && !volume.contains('/') {
++            return Ok(PathBuf::from(format!("/{volume}/{rest}")));
++        }
++    }
++    Ok(root)
++}
++
++/// A path of the settings, resolved in the root of the workspace. On AmigaOS
++/// a path with a volume or assign, such as `Work:words.txt`, is used as it is.
++pub fn resolve_in(path: impl AsRef<Path>, root: &Path) -> std::io::Result<PathBuf> {
++    let path = path.as_ref();
++    #[cfg(target_os = "amigaos")]
++    if path
++        .to_str()
++        .and_then(|text| text.split('/').next())
++        .is_some_and(|first| first.contains(':'))
++    {
++        return Ok(path.to_owned());
++    }
++    Ok(path.try_resolve_in(root)?.to_path_buf())
 +}
 +
 +/// The version string the AmigaOS `Version` command shows: the version of
