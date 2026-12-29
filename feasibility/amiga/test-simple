@@ -1,0 +1,7 @@
+FailAt 21
+Echo "== clip"
+SYS:Test/harper/feas/feas clip
+Echo "== args"
+SYS:Test/harper/feas/feas args lint RAM:a.md "RAM:b c.md" FORMAT=compact QUIET
+Echo "== vars"
+SYS:Test/harper/feas/feas vars

@@ -1,0 +1,5 @@
+FailAt 21
+rx SYS:Test/harper/feas/ports.rexx
+Run >NIL: SYS:Utilities/NotePad
+Wait 5
+rx SYS:Test/harper/feas/ports.rexx

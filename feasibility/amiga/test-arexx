@@ -1,0 +1,7 @@
+FailAt 21
+Run >NIL: SYS:Test/harper/feas/feas >T:feas-arexx.out arexx
+Wait 3
+rx SYS:Test/harper/feas/test.rexx
+Wait 2
+Echo "== the server wrote:"
+Type T:feas-arexx.out

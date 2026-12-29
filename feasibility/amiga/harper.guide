@@ -1,0 +1,13 @@
+@database harper.guide
+@node Main "Harper"
+
+  @{b}Harper for AmigaOS 4@{ub}
+
+  A feasibility test of an AmigaGuide manual.
+
+  @{" Using the Shell command " link Shell}
+@endnode
+@node Shell "The Shell command"
+
+  harper-cli lint letter.md
+@endnode

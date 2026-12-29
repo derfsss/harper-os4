@@ -1,0 +1,13 @@
+[package]
+name = "feas"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+amigaos4 = { path = "../../amigaos4", features = ["rexxsys", "commodities", "textclip", "application", "workbench", "icon", "reaction"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "debuginfo"

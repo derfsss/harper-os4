@@ -1,0 +1,7 @@
+FailAt 21
+Echo "-- run 1"
+SYS:Test/harper/feas/harper-warm SYS:Test/harper/docs/errors.md
+Echo "-- run 2"
+SYS:Test/harper/feas/harper-warm SYS:Test/harper/docs/errors.md
+Echo "-- run 3"
+SYS:Test/harper/feas/harper-warm SYS:Test/harper/docs/errors.md

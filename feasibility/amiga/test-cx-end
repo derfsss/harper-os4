@@ -1,0 +1,5 @@
+FailAt 21
+SYS:Test/harper/feas/feas cxkill
+Wait 2
+Echo "== the commodity wrote:"
+Type T:feas-cx.out

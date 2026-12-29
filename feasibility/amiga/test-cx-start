@@ -1,0 +1,4 @@
+FailAt 21
+Run >NIL: SYS:Test/harper/feas/feas >T:feas-cx.out cx
+Wait 3
+Echo "== started"

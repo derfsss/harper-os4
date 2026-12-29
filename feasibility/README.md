@@ -1,0 +1,50 @@
+# Feasibility tests
+
+Tests of whether planned features can be built, not parts of the port.
+Nothing here is in a release.
+
+- `harper-warm/`: Harper's engine and the `amigaos4` crate in one program;
+  times each start-up phase and repeated checks inside one process.
+- `feas/`: the AmigaOS features a resident Harper would use (ARexx port,
+  commodity, clipboard, arguments, Ctrl-C, notification, window), with the
+  `amigaos4` crate, raw calls where it has no safe wrapper.
+- `build.sh`: `build.sh warm`, `build.sh warm-host`, `build.sh feas`.
+  Output in `<out>/feasibility/`.
+- `amiga/`: the AmigaDOS and ARexx scripts that ran the tests, for
+  `SYS:Test/harper/feas`.
+
+## Results (QEMU AmigaOne, clib4.library 2.6, 2026-12-29)
+
+`feas`, with `amigaos4` at 3a9b015:
+
+| Test | Result |
+|---|---|
+| `arexx` | An `rx` script addressed the port: `RC` 0 and `RESULT` for `CHECK`, `RC` 10 for an unknown command, `QUIT` ended the server. Raw calls; `RexxMsg` offsets as in `feas/layout.c`. |
+| `cx`, `cxkill` | The broker was made, two presses of ctrl-alt-h arrived, `BrokerCommand` (kill) ended it. Raw calls; `NewBroker` as in `feas/layout.c`. |
+| `clip` | 38 bytes of ISO 8859-1 text written with textclip.library and read back the same. Raw calls. |
+| `args` | `ReadArgs` (crate wrapper) and `std::env::args` both saw the command line. |
+| `break` | Failed as written: clib4 ends the program with `***Break`, rc 20, before `signal::Cancel` sees the signal. |
+| `break2` | A SIGINT handler set with the C library's `signal()` saw Ctrl-C; the program ended by itself with rc 5. |
+| `notify` | `NotifyA` returned 0 and Ringhio showed the title and text. Raw call on the crate's `Application`. |
+| `gui` | A ReAction window with a list and a button (crate wrappers): a row click, an icon dropped on the window and the button were all reported. |
+| `vars` | A global variable and an icon's tool types read (crate wrappers). |
+| AmigaGuide | `amiga/harper.guide` opened in MultiView with its link button. |
+| NotePad | Starting NotePad adds no public port: it has no ARexx interface. |
+
+`harper-cli` 1.16 today: Ctrl-C ends it with rc 20; output already written
+stays, the rest of the 32 KB buffer is lost. `harper-cli ?` is an unknown
+command (rc 2).
+
+`harper-warm` (averages of 3 runs; `docs/errors.md`):
+
+| Phase | QEMU | Host |
+|---|---|---|
+| Dictionary | 16.19 s | 0.96 s |
+| Lint group | 4.30 s | 0.26 s |
+| First check (document and lints) | 1.83 s | 0.10 s |
+| Each later check of the same text | 0.06 s | 0.002 s |
+| A new lint group and its first check | 0.66 s | 0.02 s |
+| In all | 23.17 s | 1.35 s |
+
+The engine held 184 MB on QEMU. The host was under load from other work
+during these runs. A later check of a different text was not measured.
