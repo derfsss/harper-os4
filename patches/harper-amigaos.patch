@@ -10,11 +10,114 @@ index fe8fc69c..c6a05f84 100644
          .with_labels(Annotation::iter_labels_from_document(
              *self,
              doc,
+diff --git a/harper-cli/src/input/multi_input.rs b/harper-cli/src/input/multi_input.rs
+index 776e89a4..1d981b2e 100644
+--- a/harper-cli/src/input/multi_input.rs
++++ b/harper-cli/src/input/multi_input.rs
+@@ -27,11 +27,12 @@ impl MultiInput {
+     /// Try to parse a `MultiInput` from the provided string. This might fail if the provided
+     /// string cannot be parsed as a supported `MultiInput`.
+     pub(crate) fn try_parse_string(input_string: &str) -> anyhow::Result<Self> {
+-        let metadata = std::fs::metadata(input_string);
++        let path = crate::platform::fs_path(std::path::Path::new(input_string));
++        let metadata = std::fs::metadata(&path);
+         if metadata?.is_dir() {
+             // Input is a valid directory path.
+             Ok(Self::Dir(DirInput {
+-                path: input_string.into(),
++                path,
+             }))
+         } else {
+             anyhow::bail!(
+@@ -81,6 +82,6 @@ impl InputTrait for DirInput {
+     fn get_identifier(&self) -> Cow<'_, str> {
+         self.path
+             .file_name()
+-            .map_or(Cow::from("<dir>"), |dir_name| dir_name.to_string_lossy())
++            .map_or(Cow::from("<dir>"), crate::platform::display_name)
+     }
+ }
+diff --git a/harper-cli/src/input/single_input.rs b/harper-cli/src/input/single_input.rs
+index 2aa4625d..ce507814 100644
+--- a/harper-cli/src/input/single_input.rs
++++ b/harper-cli/src/input/single_input.rs
+@@ -1,5 +1,5 @@
+ use std::path::Path;
+-use std::{borrow::Cow, io::Read, path::PathBuf};
++use std::{borrow::Cow, path::PathBuf};
+ 
+ use enum_dispatch::enum_dispatch;
+ use strum_macros::EnumTryAs;
+@@ -70,7 +70,7 @@ impl SingleInput {
+     /// For instance, an `input_string` that corresponds to a valid filepath will be parsed as
+     /// a [`SingleInput::File`].
+     pub(crate) fn parse_string(input_string: &str) -> Self {
+-        if let Ok(file) = FileInput::try_from_path(Path::new(input_string)) {
++        if let Ok(file) = FileInput::try_from_path(&crate::platform::fs_path(Path::new(input_string))) {
+             // Input is a valid filepath.
+             Self::File(file)
+         } else {
+@@ -129,7 +129,7 @@ impl FileInput {
+ impl SingleInputTrait for FileInput {
+     /// Read content from the file.
+     fn get_content(&self) -> anyhow::Result<Cow<'_, str>> {
+-        Ok(std::fs::read_to_string(&self.path)?.into())
++        Ok(crate::platform::read_text(&self.path)?.into())
+     }
+ 
+     /// Detect the parser that should be used for the given file.
+@@ -169,7 +169,7 @@ impl InputTrait for FileInput {
+     fn get_identifier(&self) -> Cow<'_, str> {
+         self.path
+             .file_name()
+-            .map_or(Cow::from("<file>"), |file_name| file_name.to_string_lossy())
++            .map_or(Cow::from("<file>"), crate::platform::display_name)
+     }
+ }
+ 
+@@ -194,8 +194,8 @@ impl InputTrait for TextInput {
+ pub(crate) struct StdinInput;
+ impl SingleInputTrait for StdinInput {
+     fn get_content(&self) -> anyhow::Result<Cow<'_, str>> {
+-        let mut buf = String::new();
+-        std::io::stdin().lock().read_to_string(&mut buf)?;
++        // Read as text, see `platform::text_from_bytes`.
++        let buf = crate::platform::read_stdin()?;
+         Ok(Cow::from(buf))
+     }
+ }
 diff --git a/harper-cli/src/lint.rs b/harper-cli/src/lint.rs
-index 00620dc8..51fa1ccf 100644
+index 00620dc8..8410f88a 100644
 --- a/harper-cli/src/lint.rs
 +++ b/harper-cli/src/lint.rs
-@@ -341,7 +341,7 @@ pub fn lint(
+@@ -27,7 +27,7 @@ use crate::lint_engine::lint_one_input;
+ 
+ /// Sync version of harper_dictionary_wordlist::load_dict.
+ pub fn load_dict(path: &Path) -> anyhow::Result<MutableDictionary> {
+-    let str = fs::read_to_string(path)?;
++    let str = crate::platform::read_text(path)?;
+ 
+     let mut dict = MutableDictionary::new();
+     dict.extend_words(
+@@ -64,7 +64,7 @@ pub fn file_dict_name(path: &Path) -> PathBuf {
+ 
+     for seg in path.components() {
+         if !matches!(seg, Component::RootDir) {
+-            rewritten.push_str(&seg.as_os_str().to_string_lossy());
++            rewritten.push_str(&crate::platform::dict_name_part(seg.as_os_str()));
+             rewritten.push('%');
+         }
+     }
+@@ -179,6 +179,8 @@ pub fn lint(
+     // TODO workspace_dict_path?
+     file_dict_path: PathBuf,
+ ) -> anyhow::Result<()> {
++    let user_dict_path = crate::platform::fs_path(&user_dict_path);
++    let file_dict_path = crate::platform::fs_path(&file_dict_path);
+     let LintOptions {
+         count,
+         ref mut ignore,
+@@ -341,7 +343,7 @@ pub fn lint(
  
      match report_mode {
          ReportStyle::Json => {
@@ -23,7 +126,7 @@ index 00620dc8..51fa1ccf 100644
          }
          ReportStyle::Compact => {}
          _ => {
-@@ -358,7 +358,7 @@ pub fn lint(
+@@ -358,7 +360,7 @@ pub fn lint(
      }
  
      if has_lints {
@@ -32,7 +135,7 @@ index 00620dc8..51fa1ccf 100644
      }
  
      Ok(())
-@@ -442,7 +442,11 @@ fn final_report(
+@@ -442,7 +444,11 @@ fn final_report(
              let ansi_prefix = format!("\x1b[38;2;{r};{g};{b}m");
              (
                  Some(ansi_prefix),
@@ -45,7 +148,7 @@ index 00620dc8..51fa1ccf 100644
              )
          })
          .collect();
-@@ -494,7 +498,11 @@ fn final_report(
+@@ -494,7 +500,11 @@ fn final_report(
                  variants.into_iter().map(move |(spelling, c)| {
                      (
                          Some(ansi_color.clone()),
@@ -58,6 +161,20 @@ index 00620dc8..51fa1ccf 100644
                      )
                  })
              })
+diff --git a/harper-cli/src/lint_engine.rs b/harper-cli/src/lint_engine.rs
+index 5d8a469a..9f380acd 100644
+--- a/harper-cli/src/lint_engine.rs
++++ b/harper-cli/src/lint_engine.rs
+@@ -60,7 +60,8 @@ pub fn lint_one_input(
+ 
+         // If processing a file, try to load its per-file dictionary
+         if let Some(file) = single_input.try_as_file_ref() {
+-            let dict_path = file_dict_path.join(file_dict_name(file.path()));
++            let dict_path =
++                file_dict_path.join(crate::platform::fs_path(&file_dict_name(file.path())));
+             if let Ok(file_dictionary) = load_dict(&dict_path) {
+                 merged_dictionary.add_dictionary(Arc::new(file_dictionary));
+                 eprintln!(
 diff --git a/harper-cli/src/lint_reporter.rs b/harper-cli/src/lint_reporter.rs
 index 054cb7a3..70dc7140 100644
 --- a/harper-cli/src/lint_reporter.rs
@@ -82,7 +199,7 @@ index 054cb7a3..70dc7140 100644
      }
  
 diff --git a/harper-cli/src/main.rs b/harper-cli/src/main.rs
-index e3d5c08d..056b7ef8 100644
+index e3d5c08d..fb6e7aa6 100644
 --- a/harper-cli/src/main.rs
 +++ b/harper-cli/src/main.rs
 @@ -12,7 +12,6 @@ use anyhow::anyhow;
@@ -136,9 +253,12 @@ index e3d5c08d..056b7ef8 100644
          file_dict_path: PathBuf,
          /// Path to a Weirpack file to load. May be supplied multiple times.
          #[arg(long, value_name = "WEIRPACK")]
-@@ -292,7 +307,8 @@ enum Args {
+@@ -290,9 +305,10 @@ enum Args {
+ }
+ 
  fn main() -> anyhow::Result<()> {
-     let cli = Cli::parse();
+-    let cli = Cli::parse();
++    let cli = Cli::parse_from(platform::args());
  
 -    let color = !cli.no_color && std::env::var("NO_COLOR").is_err();
 +    let color =
@@ -211,12 +331,21 @@ index e3d5c08d..056b7ef8 100644
                  } else {
                      print!("{}", txt);
                  }
+@@ -1083,7 +1103,7 @@ fn main() -> anyhow::Result<()> {
+             Ok(())
+         }
+         Args::Test { input } => {
+-            let weir_file = fs::read_to_string(input)?;
++            let weir_file = platform::read_text(&input)?;
+             let mut linter = WeirLinter::new(&weir_file)?;
+ 
+             let failing_tests = linter.run_tests();
 diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
 new file mode 100644
-index 00000000..26b5b469
+index 00000000..5e514601
 --- /dev/null
 +++ b/harper-cli/src/platform.rs
-@@ -0,0 +1,237 @@
+@@ -0,0 +1,441 @@
 +//! Differences between the platforms `harper-cli` runs on.
 +//!
 +//! AmigaOS has no home directory, and its console shows neither UTF-8 nor
@@ -303,6 +432,210 @@ index 00000000..26b5b469
 +#[cfg(not(target_os = "amigaos"))]
 +pub fn lints_found() -> anyhow::Result<()> {
 +    anyhow::bail!("Lints were found");
++}
++
++/// Bytes as text: UTF-8, and in plain-text mode ISO 8859-1 if they are not
++/// valid UTF-8, which is what AmigaOS editors save.
++pub fn text_from_bytes(bytes: Vec<u8>) -> std::io::Result<String> {
++    match String::from_utf8(bytes) {
++        Ok(text) => Ok(text),
++        Err(err) if plain_text() => Ok(err.into_bytes().iter().map(|&b| b as char).collect()),
++        Err(_) => Err(std::io::Error::new(
++            std::io::ErrorKind::InvalidData,
++            "stream did not contain valid UTF-8",
++        )),
++    }
++}
++
++/// The text of a file. See [`text_from_bytes`].
++pub fn read_text(path: &std::path::Path) -> std::io::Result<String> {
++    text_from_bytes(std::fs::read(path)?)
++}
++
++/// All of standard input as text. See [`text_from_bytes`].
++pub fn read_stdin() -> std::io::Result<String> {
++    use std::io::Read;
++
++    let mut bytes = Vec::new();
++    std::io::stdin().lock().read_to_end(&mut bytes)?;
++    text_from_bytes(bytes)
++}
++
++/// The arguments of the program. On AmigaOS patterns are replaced by the
++/// files they match. In plain-text mode an argument that is not valid UTF-8
++/// is read as ISO 8859-1, so that text typed in the Shell is accepted.
++pub fn args() -> Vec<OsString> {
++    expand_patterns(std::env::args_os().collect())
++        .into_iter()
++        .map(|arg| {
++            if plain_text() && arg.to_str().is_none() {
++                let text: String = arg.as_encoded_bytes().iter().map(|&b| b as char).collect();
++                text.into()
++            } else {
++                arg
++            }
++        })
++        .collect()
++}
++/// AmigaDOS pattern matching by dos.library, as every Shell command does it:
++/// the Shell does not expand patterns such as `#?.md` itself.
++#[cfg(target_os = "amigaos")]
++mod pattern {
++    use std::ffi::{CString, OsString, c_char, c_void};
++    use std::os::unix::ffi::{OsStrExt, OsStringExt};
++
++    unsafe extern "C" {
++        /// The interface of dos.library, which clib4 opens.
++        static IDOS: *mut *const c_void;
++    }
++
++    /// Offsets in `struct DOSIFace` (SDK `interfaces/dos.h`).
++    const PARSE_PATTERN_NO_CASE: usize = 764;
++    const MATCH_PATTERN_NO_CASE: usize = 768;
++
++    type ParsePattern = unsafe extern "C" fn(*mut *const c_void, *const c_char, *mut c_char, i32) -> i32;
++    type MatchPattern = unsafe extern "C" fn(*mut *const c_void, *const c_char, *const c_char) -> i32;
++
++    unsafe fn method<T: Copy>(offset: usize) -> T {
++        // SAFETY: IDOS points to an interface, whose first words up to its
++        // methods are laid out as the SDK header says.
++        unsafe { *((IDOS as *const u8).add(offset) as *const T) }
++    }
++
++    /// The files that match a pattern in the last part of `arg`, sorted by
++    /// name. `None` if `arg` has no pattern there or nothing matches.
++    pub fn expand(arg: &[u8]) -> Option<Vec<OsString>> {
++        let split = arg
++            .iter()
++            .rposition(|&b| b == b'/' || b == b':')
++            .map_or(0, |at| at + 1);
++        let (dir, last) = arg.split_at(split);
++        let source = CString::new(last).ok()?;
++        let mut parsed = vec![0u8; last.len() * 2 + 2];
++        // SAFETY: a NUL-terminated source and a destination of the
++        // documented 2 * length + 2 bytes.
++        let wild = unsafe {
++            if IDOS.is_null() {
++                return None;
++            }
++            method::<ParsePattern>(PARSE_PATTERN_NO_CASE)(
++                IDOS,
++                source.as_ptr(),
++                parsed.as_mut_ptr() as *mut c_char,
++                parsed.len() as i32,
++            )
++        };
++        // 1 means the string has wildcards, 0 that it has none, -1 an error.
++        if wild != 1 {
++            return None;
++        }
++
++        // std takes "." for the current directory.
++        let dir_name = match dir {
++            [] => &b"."[..],
++            [rest @ .., b'/'] if !rest.is_empty() => rest,
++            other => other,
++        };
++        let entries = std::fs::read_dir(OsString::from_vec(dir_name.to_vec())).ok()?;
++        let mut names: Vec<Vec<u8>> = Vec::new();
++        for entry in entries.flatten() {
++            let name = entry.file_name();
++            let Ok(c_name) = CString::new(name.as_bytes()) else {
++                continue;
++            };
++            // SAFETY: the pattern parsed above and a NUL-terminated name.
++            let matched = unsafe {
++                method::<MatchPattern>(MATCH_PATTERN_NO_CASE)(
++                    IDOS,
++                    parsed.as_ptr() as *const c_char,
++                    c_name.as_ptr(),
++                )
++            };
++            if matched != 0 {
++                names.push(name.into_vec());
++            }
++        }
++        if names.is_empty() {
++            return None;
++        }
++        names.sort_by_key(|name| name.to_ascii_lowercase());
++        Some(
++            names
++                .into_iter()
++                .map(|name| OsString::from_vec([dir, &name[..]].concat()))
++                .collect(),
++        )
++    }
++}
++
++/// The arguments with AmigaDOS patterns replaced by the files they match.
++/// The name of the program, options and text with spaces stay as they are.
++#[cfg(target_os = "amigaos")]
++fn expand_patterns(args: Vec<OsString>) -> Vec<OsString> {
++    use std::os::unix::ffi::OsStrExt;
++
++    let mut out = Vec::with_capacity(args.len());
++    for (at, arg) in args.into_iter().enumerate() {
++        let bytes = arg.as_bytes();
++        if at > 0 && !bytes.starts_with(b"-") && !bytes.contains(&b' ') {
++            if let Some(files) = pattern::expand(bytes) {
++                out.extend(files);
++                continue;
++            }
++        }
++        out.push(arg);
++    }
++    out
++}
++
++#[cfg(not(target_os = "amigaos"))]
++fn expand_patterns(args: Vec<OsString>) -> Vec<OsString> {
++    args
++}
++
++/// A path from the arguments as the file system has it. On AmigaOS file
++/// names are ISO 8859-1, while [`args`] made the argument UTF-8.
++#[cfg(target_os = "amigaos")]
++pub fn fs_path(path: &std::path::Path) -> std::path::PathBuf {
++    use std::os::unix::ffi::OsStringExt;
++
++    match path.to_str() {
++        Some(text) if !text.is_ascii() && text.chars().all(|c| (c as u32) < 0x100) => {
++            OsString::from_vec(text.chars().map(|c| c as u32 as u8).collect()).into()
++        }
++        _ => path.to_owned(),
++    }
++}
++
++#[cfg(not(target_os = "amigaos"))]
++pub fn fs_path(path: &std::path::Path) -> std::path::PathBuf {
++    path.to_owned()
++}
++
++/// A file name for messages. In plain-text mode one that is not valid UTF-8
++/// is read as ISO 8859-1.
++pub fn display_name(name: &std::ffi::OsStr) -> std::borrow::Cow<'_, str> {
++    match name.to_str() {
++        Some(text) => text.into(),
++        None if plain_text() => name
++            .as_encoded_bytes()
++            .iter()
++            .map(|&b| b as char)
++            .collect::<String>()
++            .into(),
++        None => name.to_string_lossy(),
++    }
++}
++
++/// A part of a path as part of the name of a file-local dictionary. `:`
++/// ends a volume name on AmigaOS and cannot be in a file name.
++pub fn dict_name_part(part: &std::ffi::OsStr) -> String {
++    let name = display_name(part);
++    if cfg!(target_os = "amigaos") {
++        name.replace(':', "%")
++    } else {
++        name.into_owned()
++    }
 +}
 +
 +/// One character as the AmigaOS console shows it: ISO 8859-1 where that has

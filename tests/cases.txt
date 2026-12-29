@@ -1,8 +1,12 @@
-# One test per line: <name> <harper-cli arguments>
+# One test per line: <name> <harper-cli arguments> [ || <arguments on the host>]
 # Every test runs in tests/docs (on the Amiga: a copy of it), on the host and
 # on the Amiga. The standard output of both must be the same, byte for byte.
-# `parse` is left out: it prints word ids, which are hashes that depend on the
-# machine's word size (the hasher takes the length as a usize).
+# The host's arguments are given where bash needs them written another way,
+# or where the Amiga does something the host's shell does (patterns).
+# This file is UTF-8; the Amiga's script is written in ISO 8859-1.
+# Left out: `parse` prints word ids and `mine-words` lists words in the order
+# of a hash table. Both depend on the machine's word size (the hasher takes
+# the length as a usize).
 lint-json-errors      lint --format json errors.md
 lint-compact-errors   lint --format compact errors.md
 lint-default-errors   lint errors.md
@@ -13,7 +17,7 @@ lint-default-demo     lint demo.md
 lint-json-c           lint --format json comments.c
 lint-json-rs          lint --format json comments.rs
 lint-default-rs       lint comments.rs
-lint-default-latin1   lint latin1.md
+lint-default-accents  lint accents.md
 lint-two-files        lint --format compact errors.md demo.md
 annotate-upos         annotate errors.md
 annotate-chunks       annotate -a chunks demo.md
@@ -25,3 +29,23 @@ nominal-phrases-rs    nominal-phrases comments.rs
 lint-compact-typography  lint --format compact typography.md
 lint-default-typography  lint typography.md
 lint-json-typography     lint --format json typography.md
+lint-compact-latin1   lint --format compact latin1.txt
+lint-default-latin1   lint latin1.txt
+lint-json-latin1      lint --format json latin1.txt
+lint-userdict         lint --format compact --user-dict-path userdict.txt errors.md latin1.txt
+lint-stdin            lint --format compact <errors.md
+lint-stdin-latin1     lint --format compact <latin1.txt
+lint-text             lint --format compact "This is an test of the the program."
+lint-text-accents     lint --format compact "The café serves a excellent meal."
+lint-pattern          lint --format compact #?.txt || lint --format compact latin1.txt userdict.txt
+lint-pattern-path     lint --format compact drawer/#?.md || lint --format compact drawer/one.md
+lint-pattern-none     lint --format compact #?.nothing || lint --format compact "#?.nothing"
+lint-drawer           lint --format compact drawer
+lint-accent-name      lint --format compact café.md
+core-version          core-version
+forms                 forms run
+config                config
+words                 words
+compounds             compounds
+case-variants         case-variants
+capitalization        get-correct-capitalization-of github
