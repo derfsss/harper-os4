@@ -69,5 +69,8 @@ to push.
 - A std program started from Workbench has no arguments
   (`std::env::args().len() == 0`), and its first print opens a console.
 - In a DevHub run the error stream goes where standard output goes.
+- `exit()` from the SIGINT handler hangs the program while rayon's threads
+  work (it then ignores Ctrl-C too). harper-cli's handler only sets a flag
+  once `platform::defer_break()` was called; `end_if_interrupted()` ends it.
 - A new Harper release: move the submodule, `tools/build.sh lock`, check that
   the versions in `patches/` still match `Cargo.lock.amigaos`.

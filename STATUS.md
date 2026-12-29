@@ -17,7 +17,7 @@ request 4) and `patches/rust-std-no-dirfd.patch`
 
 `harper-cli` (42 cases in `tests/cases.txt`, the same output as a host build
 of the same sources, byte for byte, on QEMU, 2026-12-29, with the build
-after 1.21):
+after 1.23):
 
 - `lint` in all three formats, `annotate`, `spans`, `metadata`,
   `nominal-phrases`, `forms`, `config`, `words`, `compounds`,
@@ -34,8 +34,10 @@ after 1.21):
   `clib4-dev:os4-gcc15`).
 - The default dictionaries are in `ENVARC:Harper/`.
 - Ctrl-C: the output collected so far is written, then `***Break`, return
-  code 20 (a lint of 160 files to a file, interrupted: 978 whole lines, then
-  `***Break`).
+  code 20. Tried with a lint of 160 files to a file: interrupted while the
+  dictionary loads, with `--no-parallel` (978 whole lines, then `***Break`)
+  and in the default parallel mode (228 lines, then `***Break`; the files
+  being checked are finished first, the rest left out). No process is left.
 - `harper-cli ?` prints the template `COMMAND/A,ARGUMENTS/F` and reads the
   command and its arguments from standard input.
 
@@ -53,8 +55,10 @@ it uses rust-amigaos4-crate's branch `harper-features`):
   window open or hidden.
 - Window: the list of findings, Check clipboard, Apply suggestion, Add word,
   Copy text and Hide.
-- Started from Workbench (`WBRun`, an icon without Harper's tool types): no
-  console window.
+- Started from Workbench (`WBRun`): no console window; the tool types
+  `DIALECT`, `CX_POPUP` and `CX_POPKEY` of its icon take effect. The
+  window's close gadget hides it. `Harper ?` shows the template.
+- `doc/Harper.guide` opens in MultiView; its links work.
 - Arguments `DIALECT`, `CX_POPUP`, `CX_POPKEY`, `PORTNAME`, `USERDICT`,
   `QUIET`, `BATCH`.
 - Measured on QEMU, averages of 3 starts: 190.6 MB of memory while it runs
@@ -97,12 +101,10 @@ without the paths also with 1.15):
 - Not part of the port: `harper-wasm`, `harper-desktop`, `packages/` (browser
   and editor plugins) and `fuzz`.
 - 1.10 and later have not run on the X5000.
-- `Harper`: not tested: a file dropped on the window, the window's close
-  gadget, Exchange's Show, Hide and Remove (the crate's test sends the same
-  commands to a broker), settings read from an icon's tool types,
+- `Harper`: not tested: a file dropped on the window, Exchange's Show, Hide
+  and Remove (the crate's test sends the same commands to a broker),
   `CX_PRIORITY`, and text with characters outside ASCII in the window (they
-  are shown as `?`). It has no icon of its own. `doc/Harper.guide` has not
-  been opened on AmigaOS.
+  are shown as `?`). It has no icon of its own.
 - `Harper` keeps the whole engine in memory; a cache of the dictionary on
   disk, to start faster, is not done.
 - `harper-ls` has not been run again since 1.16; its sources are the same,

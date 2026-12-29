@@ -87,7 +87,7 @@ index 2aa4625d..ce507814 100644
      }
  }
 diff --git a/harper-cli/src/lint.rs b/harper-cli/src/lint.rs
-index 00620dc8..8410f88a 100644
+index 00620dc8..5203348e 100644
 --- a/harper-cli/src/lint.rs
 +++ b/harper-cli/src/lint.rs
 @@ -27,7 +27,7 @@ use crate::lint_engine::lint_one_input;
@@ -117,7 +117,24 @@ index 00620dc8..8410f88a 100644
      let LintOptions {
          count,
          ref mut ignore,
-@@ -341,7 +343,7 @@ pub fn lint(
+@@ -309,7 +311,15 @@ pub fn lint(
+         };
+ 
+         if !no_parallel && input_jobs.len() > 1 {
+-            input_jobs.into_par_iter().map(run_job).collect::<Vec<_>>()
++            // After Ctrl-C the inputs not yet started are left out, and the
++            // program ends when those being checked are done.
++            crate::platform::defer_break();
++            let results = input_jobs
++                .into_par_iter()
++                .filter_map(|job| (!crate::platform::interrupted()).then(|| run_job(job)))
++                .collect::<Vec<_>>();
++            crate::platform::end_if_interrupted();
++            results
+         } else {
+             input_jobs.into_iter().map(run_job).collect::<Vec<_>>()
+         }
+@@ -341,7 +351,7 @@ pub fn lint(
  
      match report_mode {
          ReportStyle::Json => {
@@ -126,7 +143,7 @@ index 00620dc8..8410f88a 100644
          }
          ReportStyle::Compact => {}
          _ => {
-@@ -358,7 +360,7 @@ pub fn lint(
+@@ -358,7 +368,7 @@ pub fn lint(
      }
  
      if has_lints {
@@ -135,7 +152,7 @@ index 00620dc8..8410f88a 100644
      }
  
      Ok(())
-@@ -442,7 +444,11 @@ fn final_report(
+@@ -442,7 +452,11 @@ fn final_report(
              let ansi_prefix = format!("\x1b[38;2;{r};{g};{b}m");
              (
                  Some(ansi_prefix),
@@ -148,7 +165,7 @@ index 00620dc8..8410f88a 100644
              )
          })
          .collect();
-@@ -494,7 +500,11 @@ fn final_report(
+@@ -494,7 +508,11 @@ fn final_report(
                  variants.into_iter().map(move |(spelling, c)| {
                      (
                          Some(ansi_color.clone()),
@@ -199,7 +216,7 @@ index 054cb7a3..70dc7140 100644
      }
  
 diff --git a/harper-cli/src/main.rs b/harper-cli/src/main.rs
-index e3d5c08d..0111ea2f 100644
+index e3d5c08d..92646ebe 100644
 --- a/harper-cli/src/main.rs
 +++ b/harper-cli/src/main.rs
 @@ -5,14 +5,12 @@ use std::{
@@ -260,13 +277,14 @@ index e3d5c08d..0111ea2f 100644
          file_dict_path: PathBuf,
          /// Path to a Weirpack file to load. May be supplied multiple times.
          #[arg(long, value_name = "WEIRPACK")]
-@@ -290,9 +304,17 @@ enum Args {
+@@ -290,9 +304,18 @@ enum Args {
  }
  
  fn main() -> anyhow::Result<()> {
 -    let cli = Cli::parse();
 +    platform::catch_break();
 +    let result = run();
++    platform::end_if_interrupted();
 +    platform::flush_stdout();
 +    result
 +}
@@ -280,7 +298,7 @@ index e3d5c08d..0111ea2f 100644
      if !color {
          yansi::disable();
      }
-@@ -347,7 +369,7 @@ fn main() -> anyhow::Result<()> {
+@@ -347,7 +370,7 @@ fn main() -> anyhow::Result<()> {
              let (doc, _) = input.load(markdown_options, &curated_dictionary)?;
  
              for token in doc.tokens() {
@@ -289,7 +307,7 @@ index e3d5c08d..0111ea2f 100644
                  println!("{json}");
              }
  
-@@ -371,7 +393,8 @@ fn main() -> anyhow::Result<()> {
+@@ -371,7 +394,8 @@ fn main() -> anyhow::Result<()> {
              let mut report_builder = Report::build(
                  ReportKind::Custom("Spans", primary_color),
                  (&input_identifier, 0..0),
@@ -299,7 +317,7 @@ index e3d5c08d..0111ea2f 100644
              let mut color = primary_color;
  
              for token in doc.tokens().filter(|t| {
-@@ -397,7 +420,7 @@ fn main() -> anyhow::Result<()> {
+@@ -397,7 +421,7 @@ fn main() -> anyhow::Result<()> {
              }
  
              let report = report_builder.finish();
@@ -308,7 +326,7 @@ index e3d5c08d..0111ea2f 100644
  
              Ok(())
          }
-@@ -433,7 +456,7 @@ fn main() -> anyhow::Result<()> {
+@@ -433,7 +457,7 @@ fn main() -> anyhow::Result<()> {
                          &[]
                      }),
                  )
@@ -317,7 +335,7 @@ index e3d5c08d..0111ea2f 100644
  
              Ok(())
          }
-@@ -480,7 +503,7 @@ fn main() -> anyhow::Result<()> {
+@@ -480,7 +504,7 @@ fn main() -> anyhow::Result<()> {
                  );
  
                  let json = brief.then(String::new).unwrap_or_else(|| {
@@ -326,7 +344,7 @@ index e3d5c08d..0111ea2f 100644
                  });
                  println!("{}: {} {}{}", word, flags, emojis, json);
              }
-@@ -590,7 +613,7 @@ fn main() -> anyhow::Result<()> {
+@@ -590,7 +614,7 @@ fn main() -> anyhow::Result<()> {
                  );
              }
  
@@ -335,7 +353,7 @@ index e3d5c08d..0111ea2f 100644
  
              Ok(())
          }
-@@ -939,7 +962,7 @@ fn main() -> anyhow::Result<()> {
+@@ -939,7 +963,7 @@ fn main() -> anyhow::Result<()> {
                  if unused_flag_total > 0 {
                      eprintln!("  - {} unused flags found", unused_flag_total);
                  }
@@ -344,7 +362,7 @@ index e3d5c08d..0111ea2f 100644
              }
  
              Ok(())
-@@ -1061,6 +1084,9 @@ fn main() -> anyhow::Result<()> {
+@@ -1061,6 +1085,9 @@ fn main() -> anyhow::Result<()> {
  
                  if color {
                      print!("\x1b[33m{}\x1b[0m", txt);
@@ -354,7 +372,7 @@ index e3d5c08d..0111ea2f 100644
                  } else {
                      print!("{}", txt);
                  }
-@@ -1083,7 +1109,7 @@ fn main() -> anyhow::Result<()> {
+@@ -1083,7 +1110,7 @@ fn main() -> anyhow::Result<()> {
              Ok(())
          }
          Args::Test { input } => {
@@ -363,7 +381,7 @@ index e3d5c08d..0111ea2f 100644
              let mut linter = WeirLinter::new(&weir_file)?;
  
              let failing_tests = linter.run_tests();
-@@ -1093,7 +1119,7 @@ fn main() -> anyhow::Result<()> {
+@@ -1093,7 +1120,7 @@ fn main() -> anyhow::Result<()> {
                  Ok(())
              } else {
                  eprintln!("{:?}", failing_tests);
@@ -372,7 +390,7 @@ index e3d5c08d..0111ea2f 100644
              }
          }
          Args::GetCorrectCapitalizationOf { word } => {
-@@ -1105,7 +1131,7 @@ fn main() -> anyhow::Result<()> {
+@@ -1105,7 +1132,7 @@ fn main() -> anyhow::Result<()> {
                  println!("{correct_word}");
              } else {
                  eprintln!("No correct capitalization found for '{word}'");
@@ -383,10 +401,10 @@ index e3d5c08d..0111ea2f 100644
          }
 diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
 new file mode 100644
-index 00000000..47e29116
+index 00000000..37a21ec1
 --- /dev/null
 +++ b/harper-cli/src/platform.rs
-@@ -0,0 +1,613 @@
+@@ -0,0 +1,649 @@
 +//! Differences between the platforms `harper-cli` runs on.
 +//!
 +//! AmigaOS has no home directory, and its console shows neither UTF-8 nor
@@ -593,10 +611,39 @@ index 00000000..47e29116
 +    args
 +}
 +
++/// Set by Ctrl-C.
++static INTERRUPTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++/// Set once threads work for the program: from then on Ctrl-C only sets
++/// [`INTERRUPTED`]. Ending the program from the handler while they run
++/// leaves it hanging.
++static DEFER_BREAK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Call before work is given to other threads: a Ctrl-C from now on is
++/// acted on by [`end_if_interrupted`], not at once.
++pub fn defer_break() {
++    DEFER_BREAK.store(true, std::sync::atomic::Ordering::SeqCst);
++}
++
++/// Whether Ctrl-C was pressed.
++pub fn interrupted() -> bool {
++    INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst)
++}
++
++/// After Ctrl-C: writes the collected output and ends the program as an
++/// AmigaDOS command does on a break, with `***Break` and return code 20.
++pub fn end_if_interrupted() {
++    if interrupted() {
++        flush_stdout();
++        eprintln!("***Break");
++        std::process::exit(20);
++    }
++}
++
 +/// Ctrl-C on AmigaOS: the C library ends the program at once, and what was
 +/// still collected for standard output would be lost. With this handler
 +/// the collected output is written first; then the program ends as an
 +/// AmigaDOS command does on a break, with `***Break` and return code 20.
++/// After [`defer_break`] it only notes the break.
 +#[cfg(target_os = "amigaos")]
 +pub fn catch_break() {
 +    unsafe extern "C" {
@@ -619,6 +666,12 @@ index 00000000..47e29116
 +    }
 +
 +    extern "C" fn on_break(_signal: i32) {
++        use std::sync::atomic::Ordering;
++
++        INTERRUPTED.store(true, Ordering::SeqCst);
++        if DEFER_BREAK.load(Ordering::SeqCst) {
++            return;
++        }
 +        // Not waited for: the interrupted code may hold it.
 +        if let Ok(mut buffer) = BUFFER.try_lock() {
 +            write_all(1, &buffer);
@@ -876,6 +929,7 @@ index 00000000..47e29116
 +
 +/// Ends the program with a return code, after writing collected output.
 +pub fn exit(code: i32) -> ! {
++    end_if_interrupted();
 +    flush_stdout();
 +    std::process::exit(code);
 +}
