@@ -1,0 +1,23 @@
+[package]
+name = "harper-resident"
+version = "3.4.0"
+edition = "2021"
+publish = false
+description = "Harper as a resident AmigaOS program: an ARexx port, a commodity with a hot key, a window"
+
+[[bin]]
+name = "Harper"
+path = "src/main.rs"
+
+[dependencies]
+harper-core = { path = "../harper/harper-core" }
+
+[target.'cfg(target_os = "amigaos")'.dependencies]
+amigaos4 = { path = "../amigaos4", features = ["rexxsys", "commodities", "textclip", "application", "workbench", "icon", "reaction"] }
+
+# As Harper's own release profile.
+[profile.release]
+opt-level = 3
+lto = "fat"
+panic = "abort"
+strip = "debuginfo"

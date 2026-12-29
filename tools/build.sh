@@ -7,6 +7,8 @@
 #   tools/build.sh host      the same sources for this computer -> <out>/host/harper-cli
 #                            (the reference the tests compare the Amiga's output with)
 #   tools/build.sh lock      write Cargo.lock.amigaos again from Harper's lockfile
+#   tools/build.sh resident       the resident program -> <out>/amigaos/Harper
+#   tools/build.sh resident-host  the same for this computer -> <out>/host/Harper
 #
 # <out> is $HARPER_OS4_BUILD, or build/ in the repository.
 # Needs the rustup toolchain `amigaos` and ppc-amigaos-gcc (installed, or the
@@ -116,7 +118,26 @@ host)
         step "built $out/host/$program"
     done
     ;;
+resident)
+    # Harper's lockfile with the patched crates' versions, as a start.
+    # Always: a host build writes a lockfile with newer, unpatched versions.
+    cp Cargo.lock.amigaos resident/Cargo.lock
+    step "cargo build --release, resident/ (AmigaOS)"
+    alive
+    CARGO_TARGET_DIR="$out/amigaos/resident-target" cargo "+$toolchain" --config "$root/cargo/amigaos.toml" \
+        build --release --manifest-path resident/Cargo.toml
+    cp "$out/amigaos/resident-target/powerpc-unknown-amigaos/release/Harper" "$out/amigaos/Harper"
+    step "built $out/amigaos/Harper ($(stat -c %s "$out/amigaos/Harper") bytes)"
+    ;;
+resident-host)
+    cp harper/Cargo.lock resident/Cargo.lock
+    step "cargo build --release, resident/ (host)"
+    alive
+    CARGO_TARGET_DIR="$out/host/resident-target" cargo +amigaos build --release --manifest-path resident/Cargo.toml
+    cp "$out/host/resident-target/release/Harper" "$out/host/Harper"
+    step "built $out/host/Harper"
+    ;;
 *)
-    echo "usage: tools/build.sh [build|check|dev|host|lock]" >&2; exit 2
+    echo "usage: tools/build.sh [build|check|dev|host|lock|resident|resident-host]" >&2; exit 2
     ;;
 esac

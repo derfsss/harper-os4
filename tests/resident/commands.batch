@@ -1,0 +1,48 @@
+; Commands for Harper BATCH=<this file>, run in tests/docs.
+VERSION
+HELP
+DIALECT
+COUNT
+FINDING 1
+CHECK errors.md
+COUNT
+FINDING 1
+MATCH 1
+SUGGESTION 1
+SUGGESTION 1 2
+SUGGESTION 1 99
+FINDING 2
+FINDING 3
+FINDING 4
+FINDING 99
+FINDING x
+REPORT T:harper-report.txt
+CHECK "demo.md"
+CHECK no-such-file.md
+CHECKTEXT This is an test of the café text, with a mispelling.
+FINDING 1
+FINDING 2
+APPLY 1
+TEXT
+APPLY 1
+TEXT
+APPLY 9
+TOCLIP
+CHECKCLIP
+TEXT
+DIALECT British
+CHECKTEXT The color of the harbor.
+FINDING 1
+DIALECT American
+COUNT
+DIALECT Klingon
+CHECKTEXT I use AmigaOS and xyzzyplugh.
+ADDWORD xyzzyplugh
+ADDWORD two words
+CHECKTEXT I use AmigaOS and xyzzyplugh.
+SAVE T:harper-saved.txt
+NOSUCHCOMMAND
+SHOW
+HIDE
+QUIT
+COUNT

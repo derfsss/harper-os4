@@ -199,7 +199,7 @@ index 054cb7a3..70dc7140 100644
      }
  
 diff --git a/harper-cli/src/main.rs b/harper-cli/src/main.rs
-index e3d5c08d..6af74115 100644
+index e3d5c08d..0111ea2f 100644
 --- a/harper-cli/src/main.rs
 +++ b/harper-cli/src/main.rs
 @@ -5,14 +5,12 @@ use std::{
@@ -260,11 +260,12 @@ index e3d5c08d..6af74115 100644
          file_dict_path: PathBuf,
          /// Path to a Weirpack file to load. May be supplied multiple times.
          #[arg(long, value_name = "WEIRPACK")]
-@@ -290,9 +304,16 @@ enum Args {
+@@ -290,9 +304,17 @@ enum Args {
  }
  
  fn main() -> anyhow::Result<()> {
 -    let cli = Cli::parse();
++    platform::catch_break();
 +    let result = run();
 +    platform::flush_stdout();
 +    result
@@ -279,7 +280,7 @@ index e3d5c08d..6af74115 100644
      if !color {
          yansi::disable();
      }
-@@ -347,7 +368,7 @@ fn main() -> anyhow::Result<()> {
+@@ -347,7 +369,7 @@ fn main() -> anyhow::Result<()> {
              let (doc, _) = input.load(markdown_options, &curated_dictionary)?;
  
              for token in doc.tokens() {
@@ -288,7 +289,7 @@ index e3d5c08d..6af74115 100644
                  println!("{json}");
              }
  
-@@ -371,7 +392,8 @@ fn main() -> anyhow::Result<()> {
+@@ -371,7 +393,8 @@ fn main() -> anyhow::Result<()> {
              let mut report_builder = Report::build(
                  ReportKind::Custom("Spans", primary_color),
                  (&input_identifier, 0..0),
@@ -298,7 +299,7 @@ index e3d5c08d..6af74115 100644
              let mut color = primary_color;
  
              for token in doc.tokens().filter(|t| {
-@@ -397,7 +419,7 @@ fn main() -> anyhow::Result<()> {
+@@ -397,7 +420,7 @@ fn main() -> anyhow::Result<()> {
              }
  
              let report = report_builder.finish();
@@ -307,7 +308,7 @@ index e3d5c08d..6af74115 100644
  
              Ok(())
          }
-@@ -433,7 +455,7 @@ fn main() -> anyhow::Result<()> {
+@@ -433,7 +456,7 @@ fn main() -> anyhow::Result<()> {
                          &[]
                      }),
                  )
@@ -316,7 +317,7 @@ index e3d5c08d..6af74115 100644
  
              Ok(())
          }
-@@ -480,7 +502,7 @@ fn main() -> anyhow::Result<()> {
+@@ -480,7 +503,7 @@ fn main() -> anyhow::Result<()> {
                  );
  
                  let json = brief.then(String::new).unwrap_or_else(|| {
@@ -325,7 +326,7 @@ index e3d5c08d..6af74115 100644
                  });
                  println!("{}: {} {}{}", word, flags, emojis, json);
              }
-@@ -590,7 +612,7 @@ fn main() -> anyhow::Result<()> {
+@@ -590,7 +613,7 @@ fn main() -> anyhow::Result<()> {
                  );
              }
  
@@ -334,7 +335,7 @@ index e3d5c08d..6af74115 100644
  
              Ok(())
          }
-@@ -939,7 +961,7 @@ fn main() -> anyhow::Result<()> {
+@@ -939,7 +962,7 @@ fn main() -> anyhow::Result<()> {
                  if unused_flag_total > 0 {
                      eprintln!("  - {} unused flags found", unused_flag_total);
                  }
@@ -343,7 +344,7 @@ index e3d5c08d..6af74115 100644
              }
  
              Ok(())
-@@ -1061,6 +1083,9 @@ fn main() -> anyhow::Result<()> {
+@@ -1061,6 +1084,9 @@ fn main() -> anyhow::Result<()> {
  
                  if color {
                      print!("\x1b[33m{}\x1b[0m", txt);
@@ -353,7 +354,7 @@ index e3d5c08d..6af74115 100644
                  } else {
                      print!("{}", txt);
                  }
-@@ -1083,7 +1108,7 @@ fn main() -> anyhow::Result<()> {
+@@ -1083,7 +1109,7 @@ fn main() -> anyhow::Result<()> {
              Ok(())
          }
          Args::Test { input } => {
@@ -362,7 +363,7 @@ index e3d5c08d..6af74115 100644
              let mut linter = WeirLinter::new(&weir_file)?;
  
              let failing_tests = linter.run_tests();
-@@ -1093,7 +1118,7 @@ fn main() -> anyhow::Result<()> {
+@@ -1093,7 +1119,7 @@ fn main() -> anyhow::Result<()> {
                  Ok(())
              } else {
                  eprintln!("{:?}", failing_tests);
@@ -371,7 +372,7 @@ index e3d5c08d..6af74115 100644
              }
          }
          Args::GetCorrectCapitalizationOf { word } => {
-@@ -1105,7 +1130,7 @@ fn main() -> anyhow::Result<()> {
+@@ -1105,7 +1131,7 @@ fn main() -> anyhow::Result<()> {
                  println!("{correct_word}");
              } else {
                  eprintln!("No correct capitalization found for '{word}'");
@@ -382,10 +383,10 @@ index e3d5c08d..6af74115 100644
          }
 diff --git a/harper-cli/src/platform.rs b/harper-cli/src/platform.rs
 new file mode 100644
-index 00000000..c1c073a3
+index 00000000..9a72fff7
 --- /dev/null
 +++ b/harper-cli/src/platform.rs
-@@ -0,0 +1,484 @@
+@@ -0,0 +1,613 @@
 +//! Differences between the platforms `harper-cli` runs on.
 +//!
 +//! AmigaOS has no home directory, and its console shows neither UTF-8 nor
@@ -502,7 +503,7 @@ index 00000000..c1c073a3
 +/// files they match. In plain-text mode an argument that is not valid UTF-8
 +/// is read as ISO 8859-1, so that text typed in the Shell is accepted.
 +pub fn args() -> Vec<OsString> {
-+    expand_patterns(std::env::args_os().collect())
++    expand_patterns(template_prompt(std::env::args_os().collect()))
 +        .into_iter()
 +        .map(|arg| {
 +            if plain_text() && arg.to_str().is_none() {
@@ -514,6 +515,126 @@ index 00000000..c1c073a3
 +        })
 +        .collect()
 +}
++
++/// What `harper-cli ?` shows, as every AmigaDOS command shows its template.
++#[cfg(target_os = "amigaos")]
++const TEMPLATE: &str = "COMMAND/A,ARGUMENTS/F";
++
++/// One line of arguments as the Shell would split it: spaces part them,
++/// double quotes keep a text with spaces together, and in quotes `*"` is a
++/// quote, `*n` a new line and `**` an asterisk.
++#[cfg_attr(not(target_os = "amigaos"), allow(dead_code))]
++fn split_arguments(line: &str) -> Vec<String> {
++    let mut out = Vec::new();
++    let mut chars = line.trim_end_matches(['\n', '\r']).chars().peekable();
++    while let Some(&c) = chars.peek() {
++        if c.is_whitespace() {
++            chars.next();
++            continue;
++        }
++        let mut argument = String::new();
++        if c == '"' {
++            chars.next();
++            while let Some(c) = chars.next() {
++                match c {
++                    '"' => break,
++                    '*' => match chars.next() {
++                        Some('n') | Some('N') => argument.push('\n'),
++                        Some(other) => argument.push(other),
++                        None => {}
++                    },
++                    other => argument.push(other),
++                }
++            }
++        } else {
++            while let Some(&c) = chars.peek() {
++                if c.is_whitespace() {
++                    break;
++                }
++                argument.push(c);
++                chars.next();
++            }
++        }
++        out.push(argument);
++    }
++    out
++}
++
++/// `harper-cli ?`: show the template and read the arguments from standard
++/// input, as AmigaDOS commands do. An empty line asks for the help text.
++#[cfg(target_os = "amigaos")]
++fn template_prompt(args: Vec<OsString>) -> Vec<OsString> {
++    use std::io::Write;
++
++    if args.len() != 2 || args[1] != "?" {
++        return args;
++    }
++    let mut out = std::io::stdout().lock();
++    let _ = write!(out, "{TEMPLATE}: ");
++    let _ = out.flush();
++    drop(out);
++    let mut bytes = Vec::new();
++    let _ = std::io::BufRead::read_until(&mut std::io::stdin().lock(), b'\n', &mut bytes);
++    let line: String = match String::from_utf8(bytes) {
++        Ok(line) => line,
++        Err(err) => err.into_bytes().iter().map(|&b| b as char).collect(),
++    };
++    let mut typed = split_arguments(&line);
++    if typed.is_empty() {
++        typed.push("help".to_string());
++    }
++    let mut out = vec![args[0].clone()];
++    out.extend(typed.into_iter().map(OsString::from));
++    out
++}
++
++#[cfg(not(target_os = "amigaos"))]
++fn template_prompt(args: Vec<OsString>) -> Vec<OsString> {
++    args
++}
++
++/// Ctrl-C on AmigaOS: the C library ends the program at once, and what was
++/// still collected for standard output would be lost. With this handler
++/// the collected output is written first; then the program ends as an
++/// AmigaDOS command does on a break, with `***Break` and return code 20.
++#[cfg(target_os = "amigaos")]
++pub fn catch_break() {
++    unsafe extern "C" {
++        fn signal(number: i32, handler: extern "C" fn(i32)) -> isize;
++        fn write(file: i32, buffer: *const u8, length: usize) -> isize;
++    }
++    const SIGINT: i32 = 2;
++
++    /// Writes all of `bytes` with the C library, not through std's streams:
++    /// the handler may have interrupted a write that holds them.
++    fn write_all(file: i32, mut bytes: &[u8]) {
++        while !bytes.is_empty() {
++            // SAFETY: a buffer and its length.
++            let written = unsafe { write(file, bytes.as_ptr(), bytes.len()) };
++            if written <= 0 {
++                break;
++            }
++            bytes = &bytes[written as usize..];
++        }
++    }
++
++    extern "C" fn on_break(_signal: i32) {
++        // Not waited for: the interrupted code may hold it.
++        if let Ok(mut buffer) = BUFFER.try_lock() {
++            write_all(1, &buffer);
++            buffer.clear();
++        }
++        write_all(2, b"***Break\n");
++        std::process::exit(20);
++    }
++
++    // SAFETY: the C library's signal() with a handler of the right type.
++    unsafe { signal(SIGINT, on_break) };
++}
++
++#[cfg(not(target_os = "amigaos"))]
++pub fn catch_break() {}
++
 +/// AmigaDOS pattern matching by dos.library, as every Shell command does it:
 +/// the Shell does not expand patterns such as `#?.md` itself.
 +#[cfg(target_os = "amigaos")]
@@ -851,6 +972,15 @@ index 00000000..c1c073a3
 +#[cfg(test)]
 +mod tests {
 +    use super::console_bytes;
++
++    #[test]
++    fn arguments_split_as_the_shell_does() {
++        assert_eq!(
++            super::split_arguments("lint  \"RAM:a b.md\" --format compact \"say *\"hi*\"\"\n"),
++            ["lint", "RAM:a b.md", "--format", "compact", "say \"hi\""]
++        );
++        assert!(super::split_arguments(" \n").is_empty());
++    }
 +
 +    #[test]
 +    fn latin1_stays_one_byte() {
