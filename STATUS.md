@@ -1,13 +1,13 @@
 # Status
 
-Released: 1.9 (2026-12-29), `harper-cli` only, built from tag `v1.9`.
-Everything below that is newer than 1.9 is in the repository but not released.
+Released: 1.30 (2026-12-30), all three programs, built from tag `v1.30`.
+Release 1.9 was withdrawn: its programs held folder names of the build PC.
 
 Harper v3.4.0: `harper-cli`, `harper-ls` and the resident program `Harper`
 (`resident/`). Tested on AmigaOS 4.1 Final
 Edition with clib4.library 2.6 of 28.12.2026 (SDK and library from clib4.lha
-on OS4Depot) on QEMU AmigaOne; on an AmigaOne X5000 `harper-cli` 1.9 and
-`Harper` 1.27, which were linked with the SDK of derfsss/clib4.
+on OS4Depot) on QEMU AmigaOne and, as 1.30 from its installer, on an
+AmigaOne X5000.
 
 The builds that are tested use the compiler with two fixes that the shared
 `amigaos` toolchain does not have yet: struct return (AmigaLabs/rust pull
@@ -94,26 +94,30 @@ without the paths also with 1.15):
   (the last matched the host in a probe), and the commands that train models
   or edit Harper's own dictionary (`train-*`, `rename-flag`,
   `audit-dictionary`).
-- `harper-ls`: no editor on AmigaOS 4 is known here to speak the Language
-  Server Protocol; it is tested with scripted sessions only. Its commands
-  that write files (add to dictionary, ignore lint, statistics) and
-  `HarperOpen` are not tested.
+- `harper-ls` is tested with scripted sessions only. Pragtical 3.15.0 with
+  its LSP plugin 0.20.1 starts it, but gets no answer: the editor's
+  `process` functions pass neither input nor output of a program it starts
+  (QEMU, 2026-12-30: `harper-ls --version` ends with 0 and nothing is read,
+  a write gives "pipe error"; the same with `C:Version`). Its commands that
+  write files (add to dictionary, ignore lint, statistics) and `HarperOpen`
+  are not tested.
 - Not part of the port: `harper-wasm`, `harper-desktop`, `packages/` (browser
   and editor plugins) and `fuzz`.
-- On the X5000 since 1.9 only `Harper` 1.27 ran: started from Workbench three
-  times, four ARexx commands each, then `QUIT` (2026-12-30). `harper-cli` and
-  `harper-ls` after 1.9 have not run there.
+- On the X5000 1.30 ran from its installer (2026-12-30): one `lint`, the
+  ends of `harper-cli` and `harper-ls`, `Harper` from Workbench three times
+  with four ARexx commands. The comparisons with the host build ran on QEMU
+  only.
 - Started from the WBStartup preferences, `Harper`'s icon needs `DONOTWAIT`:
   without it Workbench stops and asks (QEMU, 2026-12-30).
-- `Harper`: not tested: a file dropped on the window, Exchange's Show, Hide
-  and Remove (the crate's test sends the same commands to a broker),
-  `CX_PRIORITY`, and text with characters outside ASCII in the window (they
-  are shown as `?`). It has no icon of its own.
+- `Harper` 1.30 on QEMU (2026-12-30): the hot key, `CX_POPKEY` with another
+  key, a file dropped on the window, Apply suggestion, and Exchange's Hide,
+  Show, Inactive and Remove work. Characters outside ASCII are checked
+  correctly but shown as `?` in the window. A wrong `CX_PRIORITY` ends it
+  with 10; whether a priority takes effect is not tested. A hot key that
+  commodities.library does not take is reported and Harper runs without one.
+  Started without an icon from Workbench its messages open a console that
+  stays until it is closed; the tool type `QUIET` avoids it.
 - `Harper` keeps the whole engine in memory; a cache of the dictionary on
   disk, to start faster, is not done.
-- `harper-ls` has not been run again since 1.16; its sources are the same,
-  it was only built again.
-- `amigaos4/` points at a commit of rust-amigaos4-crate's branch
-  `harper-features` that is not pushed: a clone cannot fetch it until it is.
 - Stack: `lint` used 72 KB of the main task's 1 MB on the X5000 (1.9); other
   commands are not measured.

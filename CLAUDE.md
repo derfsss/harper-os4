@@ -6,8 +6,8 @@ which added `harper-ls`; then (user, 2026-12-29) the AmigaOS features:
 `resident/` is `Harper`, the engine kept in memory behind an ARexx port, a
 commodity and a window, built on rust-amigaos4-crate's branch
 `harper-features` (local, unpushed; merged with the user at the end). A
-dictionary cache comes after the features work. Private repo
-derfsss/harper-os4. Released: 1.9; later work is local until the user says
+dictionary cache comes after the features work. Public repo (user, 2026-12-30)
+derfsss/harper-os4. Released: 1.30; later work is local until the user says
 to push.
 
 ## Rules

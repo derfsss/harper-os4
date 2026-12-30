@@ -18,8 +18,7 @@ work offline: the dictionary and the language models are inside each program.
 - About 70 MB on disk for each of `harper-cli` and `harper-ls`, 18 MB for
   `Harper`. About 170 MB of free memory while `harper-cli` or `harper-ls`
   runs (measured with their Linux builds), 190 MB for `Harper` (on QEMU).
-  Tested on QEMU (AmigaOne); on an AmigaOne X5000 `harper-cli` 1.9 and
-  `Harper` 1.27.
+  Tested on QEMU (AmigaOne) and, as version 1.30, on an AmigaOne X5000.
 
 ## Installation
 
@@ -95,6 +94,8 @@ Settings, as tool types of its icon or arguments in a Shell: `DIALECT`,
   Shell. Characters it lacks are shown in ASCII: a dash as `-`, curved quotes
   as straight ones, and anything else as `?`. JSON output is ASCII, with
   `\u` escapes.
+- `Harper`'s window shows characters outside ASCII as `?`; the check itself
+  and the text copied back are right.
 - The program is large and takes a few seconds to start: checking a short
   file takes about 9 seconds on an X5000.
 - Output to a file or a pipe is written when 32 KB have collected and when
@@ -108,7 +109,9 @@ a client for that protocol starts it and shows its findings while you type.
 It keeps its files in `ENVARC:Harper/` and shares the dictionary of
 `harper-cli`. Ctrl-C ends it with `***Break` and return code 20; with
 `--stdio` only when the next input arrives or the input ends. It has been
-tested with scripted sessions only.
+tested with scripted sessions only. Pragtical 3.15.0 with its LSP plugin
+gets no answer from it: the editor does not pass the input and output of a
+program it starts.
 
 ## Licence
 
