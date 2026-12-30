@@ -22,14 +22,15 @@ work offline: the dictionary and the language models are inside each program.
 
 ## Installation
 
-Start `Install_Harper`. It asks for a drawer for `Harper` and the manual, puts
-`harper-cli` and, if you want it, `harper-ls` in `C:`, and can have `Harper`
-start with Workbench.
+Start `Install_Harper`. It asks for a drawer for `Harper` and the manual, and
+puts `harper-cli` and, if you want it, `harper-ls` in `C:`.
 
 By hand: copy `Harper`, its icon and `Harper.guide` to one drawer, and
 `harper-cli` and `harper-ls` to a drawer in your command path, such as `C:`.
+
 `Harper` reads its tool types from the icon in its own drawer, so leave it
-there; to start it with Workbench, add it in the WBStartup preferences.
+there. To start it with Workbench, add it in `SYS:Prefs/WBStartup`; its icon
+needs the tool type `DONOTWAIT` for that, which the installed icon has.
 
 ## Use
 

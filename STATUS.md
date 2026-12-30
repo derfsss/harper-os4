@@ -99,7 +99,11 @@ without the paths also with 1.15):
   `HarperOpen` are not tested.
 - Not part of the port: `harper-wasm`, `harper-desktop`, `packages/` (browser
   and editor plugins) and `fuzz`.
-- 1.10 and later have not run on the X5000.
+- On the X5000 since 1.9 only `Harper` 1.27 ran: started from Workbench three
+  times, four ARexx commands each, then `QUIT` (2026-12-30). `harper-cli` and
+  `harper-ls` after 1.9 have not run there.
+- Started from the WBStartup preferences, `Harper`'s icon needs `DONOTWAIT`:
+  without it Workbench stops and asks (QEMU, 2026-12-30).
 - `Harper`: not tested: a file dropped on the window, Exchange's Show, Hide
   and Remove (the crate's test sends the same commands to a broker),
   `CX_PRIORITY`, and text with characters outside ASCII in the window (they
