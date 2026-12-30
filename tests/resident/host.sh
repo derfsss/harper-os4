@@ -24,6 +24,7 @@ LC_ALL=C sed "s|$t/tmp/|T:|" "$t/host-raw.out" > "$t/host.out"
 # The file names the answers do not hold; the files themselves are compared.
 cp "$t/tmp/harper-report.txt" "$t/host-report.txt"
 cp "$t/tmp/harper-saved.txt" "$t/host-saved.txt"
+cp "$t/tmp/harper-findings.txt" "$t/host-findings.txt"
 echo "$(grep -c '^> ' "$t/host.out") commands, $(grep -c '^rc 0' "$t/host.out") with rc 0"
 
 echo "== findings against harper-cli"

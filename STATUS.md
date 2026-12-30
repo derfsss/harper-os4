@@ -44,7 +44,7 @@ after 1.23):
 `Harper`, the resident program (QEMU, 2026-12-29, with the build after 1.21;
 it uses rust-amigaos4-crate's branch `harper-features`):
 
-- ARexx port `HARPER`: the 46 commands of `tests/resident/commands.txt` give
+- ARexx port `HARPER`: the 48 commands of `tests/resident/commands.txt` give
   the same answers as the host build's `BATCH` mode, byte for byte, sent
   through the port and in `BATCH` mode on the Amiga; the report and the
   saved file are the same too. The findings for five documents are the same

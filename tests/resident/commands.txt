@@ -18,6 +18,8 @@ FINDING 4
 FINDING 99
 FINDING x
 REPORT T:harper-report.txt
+FINDINGS T:harper-findings.txt
+FINDINGS
 CHECK "demo.md"
 CHECK no-such-file.md
 CHECKTEXT This is an test of the café text, with a mispelling.

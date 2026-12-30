@@ -249,6 +249,28 @@ pub fn suggestion_text(suggestion: &Suggestion) -> String {
     }
 }
 
+/// A finding for a program: fields with a tab between them. Where it starts
+/// (from 0) and how long it is in characters of the text, line, column,
+/// rule, kind, message, then each suggestion.
+pub fn finding_fields(finding: &Finding) -> String {
+    let clean = |text: &str| text.replace(['\t', '\n', '\r'], " ");
+    let mut line = format!(
+        "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        finding.span.start,
+        finding.span.end.saturating_sub(finding.span.start),
+        finding.line,
+        finding.column,
+        finding.rule,
+        finding.kind,
+        clean(&finding.message)
+    );
+    for suggestion in &finding.suggestions {
+        line.push('\t');
+        line.push_str(&clean(&suggestion_text(suggestion)));
+    }
+    line
+}
+
 /// A finding on one line, for a list or a report.
 pub fn finding_line(engine: &Engine, finding: &Finding) -> String {
     let mut line = format!("{}:{}: {}: {}", finding.line, finding.column, finding.kind, finding.message);

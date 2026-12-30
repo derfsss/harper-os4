@@ -8,5 +8,6 @@ Rx SYS:Test/harper/resident/session.rexx SYS:Test/harper/resident/commands.batch
 Echo "== session ended, rc $RC"
 Copy T:harper-report.txt SYS:Test/harper/resident/amiga-rexx-report.txt
 Copy T:harper-saved.txt SYS:Test/harper/resident/amiga-rexx-saved.txt
+Copy T:harper-findings.txt SYS:Test/harper/resident/amiga-rexx-findings.txt
 Wait 3
 Type SYS:Test/harper/resident/amiga-resident.log

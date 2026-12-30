@@ -150,6 +150,11 @@
                            INSERT <text> (after the found text) or
                            REMOVE; RC 5 when there is no such suggestion
       REPORT <file>        write all findings to a file, one per line
+      FINDINGS <file>      the same for a program: one line per finding
+                           in UTF-8, with a tab between its fields:
+                           start (from 0) and length in characters,
+                           line, column, rule, kind, message, then
+                           each suggestion as SUGGESTION gives it
 
   @{b}Changing the text@{ub}
 

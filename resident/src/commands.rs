@@ -2,7 +2,7 @@
 //! window, or a batch file (which is how the same commands are run on
 //! another computer to compare the answers).
 
-use crate::engine::{amiga_bytes, dialect_named, finding_line, suggestion_text, Engine};
+use crate::engine::{amiga_bytes, dialect_named, finding_fields, finding_line, suggestion_text, Engine};
 
 /// ARexx's return codes.
 pub const RC_OK: i32 = 0;
@@ -56,7 +56,7 @@ fn failed(rc: i32) -> Answer {
     Answer { rc, result: None, action: Action::None }
 }
 
-pub const COMMANDS: &str = "ADDWORD APPLY CHECK CHECKCLIP CHECKTEXT COUNT DIALECT FINDING HELP HIDE MATCH QUIT REPORT SAVE SHOW SUGGESTION TEXT TOCLIP VERSION";
+pub const COMMANDS: &str = "ADDWORD APPLY CHECK CHECKCLIP CHECKTEXT COUNT DIALECT FINDING FINDINGS HELP HIDE MATCH QUIT REPORT SAVE SHOW SUGGESTION TEXT TOCLIP VERSION";
 
 pub fn version() -> String {
     format!("Harper {} ({}) engine {}", env!("HARPER_PORT_VERSION"), env!("HARPER_BUILD_DATE"), env!("CARGO_PKG_VERSION"))
@@ -175,6 +175,14 @@ pub fn run(engine: &mut Engine, clipboard: &mut dyn Clipboard, line: &[u8]) -> A
             Ok(()) if !rest.trim().is_empty() => ok(engine.findings().len().to_string(), Action::None),
             _ => failed(RC_ERROR),
         },
+        // For a program: UTF-8, so that a suggestion's text is exact.
+        "FINDINGS" => {
+            let all: String = engine.findings().iter().map(|f| finding_fields(f) + "\n").collect();
+            match std::fs::write(file_argument(rest), all) {
+                Ok(()) if !rest.trim().is_empty() => ok(engine.findings().len().to_string(), Action::None),
+                _ => failed(RC_ERROR),
+            }
+        }
         "ADDWORD" => match engine.add_word(rest) {
             Ok(n) => count(n),
             Err(_) => failed(RC_ERROR),
