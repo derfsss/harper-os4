@@ -38,10 +38,11 @@ export HARPER_PORT_VERSION
 echo "== version: $HARPER_PORT_VERSION ($HARPER_BUILD_DATE)"
 # The compiler image the linker wrapper uses. The clib4 SDK in it is linked
 # into the program, so it decides the pthread code, whatever clib4.library is
-# installed. clib4-dev:os4-gcc15 is a local image with the clib4 2.6 SDK.
+# installed, and it must be of the same build as that library. The image is
+# made by tools/sdk-image.sh: the SDK of the clib4 2.6 archive on OS4Depot.
 # The rustup toolchain for the AmigaOS build.
 toolchain="${RUST_TOOLCHAIN_AMIGA:-amigaos}"
-export AMIGA_GCC_IMAGE="${AMIGA_GCC_IMAGE:-clib4-dev:os4-gcc15}"
+export AMIGA_GCC_IMAGE="${AMIGA_GCC_IMAGE:-harper-os4:clib4-os4depot-2.6}"
 echo "== toolchain: $toolchain, compiler image: $AMIGA_GCC_IMAGE"
 # The programs hold the names of source files (panic and assert messages).
 # Without this they would name this computer's folders and its user.
@@ -105,6 +106,7 @@ build)
     amiga_cargo build --locked --release -p harper-cli -p harper-ls
     for program in harper-cli harper-ls; do
         cp "$out/amigaos/target/powerpc-unknown-amigaos/release/$program" "$out/amigaos/$program"
+        python3 "$root/tools/scrub.py" "$out/amigaos/$program" "$HOME" "$root"
         step "built $out/amigaos/$program ($(stat -c %s "$out/amigaos/$program") bytes)"
     done
     ;;
@@ -137,6 +139,7 @@ resident)
     CARGO_TARGET_DIR="$out/amigaos/resident-target" cargo "+$toolchain" --config "$root/cargo/amigaos.toml" \
         build --release --manifest-path resident/Cargo.toml
     cp "$out/amigaos/resident-target/powerpc-unknown-amigaos/release/Harper" "$out/amigaos/Harper"
+    python3 "$root/tools/scrub.py" "$out/amigaos/Harper" "$HOME" "$root"
     step "built $out/amigaos/Harper ($(stat -c %s "$out/amigaos/Harper") bytes)"
     ;;
 resident-host)

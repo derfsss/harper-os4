@@ -106,7 +106,9 @@ Settings, as tool types of its icon or arguments in a Shell: `DIALECT`,
 output; without `--stdio` it listens on 127.0.0.1, port 4000. An editor with
 a client for that protocol starts it and shows its findings while you type.
 It keeps its files in `ENVARC:Harper/` and shares the dictionary of
-`harper-cli`. It has been tested with scripted sessions only.
+`harper-cli`. Ctrl-C ends it with `***Break` and return code 20; with
+`--stdio` only when the next input arrives or the input ends. It has been
+tested with scripted sessions only.
 
 ## Licence
 

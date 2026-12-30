@@ -5,8 +5,9 @@ Everything below that is newer than 1.9 is in the repository but not released.
 
 Harper v3.4.0: `harper-cli`, `harper-ls` and the resident program `Harper`
 (`resident/`). Tested on AmigaOS 4.1 Final
-Edition with clib4.library 2.6 (SDK and library of derfsss/clib4 530ba0e0),
-on QEMU AmigaOne; 1.9 also on an AmigaOne X5000.
+Edition with clib4.library 2.6 of 28.12.2026 (SDK and library from clib4.lha
+on OS4Depot) on QEMU AmigaOne; on an AmigaOne X5000 `harper-cli` 1.9 and
+`Harper` 1.27, which were linked with the SDK of derfsss/clib4.
 
 The builds that are tested use the compiler with two fixes that the shared
 `amigaos` toolchain does not have yet: struct return (AmigaLabs/rust pull
@@ -31,7 +32,7 @@ after 1.23):
 - `lint` returns 5 (WARN) when it finds lints, 0 when it finds none and 20
   when it fails. It runs with no error stream (needs the clib4 2.6 SDK at
   link time, clib4 issue 647: `tools/build.sh` uses the compiler image
-  `clib4-dev:os4-gcc15`).
+  `harper-os4:clib4-os4depot-2.6`, made by `tools/sdk-image.sh`).
 - The default dictionaries are in `ENVARC:Harper/`.
 - Ctrl-C: the output collected so far is written, then `***Break`, return
   code 20. Tried with a lint of 160 files to a file: interrupted while the

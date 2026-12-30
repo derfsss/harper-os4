@@ -39,10 +39,20 @@ to push.
   not the installed clib4.library. With the 2.5 SDK of os4-gcc15-3.6.1,
   `pthread_create` fails with EAGAIN in a program without an error stream
   (clib4 issue #647; a DevHub run has none): `lint` dies in rayon's pool,
-  exit 20, "freed signals 00000001". `tools/build.sh` therefore uses the local
-  image `clib4-dev:os4-gcc15` (SDK 2.6, made by the clib4 project). WSL has
-  its own Docker engine: a new image is copied in with `docker save` on
-  Windows and `docker load` in WSL.
+  exit 20, "freed signals 00000001". The 2.6 SDK has the fix.
+- The SDK must be of the same build as the clib4.library users have (OS4Depot,
+  2.6 of 28.12.2026). Programs linked with the SDK of derfsss/clib4
+  (`clib4-dev:os4-gcc15`, up to 1.29) hang on that library in
+  `__pthread_exit_func` when they end while another thread lives:
+  `harper-ls --version`, a panic. `tools/build.sh` uses
+  `harper-os4:clib4-os4depot-2.6`, made by `tools/sdk-image.sh` in the
+  engine that builds (WSL has its own Docker engine). DevHub's roll-outs put
+  the fork's library on the machines (also "2.6"): check
+  `Version LIBS:clib4.library FILE FULL` and test with the OS4Depot one.
+- `harper-ls`: a Ctrl-C only sets a flag; the server looks at it four times
+  a second and ends through `main`. In `--stdio` the runtime then waits for
+  the thread that reads standard input, so the break takes effect at the next
+  input or its end.
 - Another compiler: `RUST_TOOLCHAIN_AMIGA=<toolchain> tools/build.sh`. Delete
   `<out>/amigaos/target` first: cargo does not notice a changed std and fails
   with "found possibly newer version of crate". With a compiler that has the

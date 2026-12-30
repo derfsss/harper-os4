@@ -1,5 +1,5 @@
 @database Harper.guide
-@$VER: Harper.guide 1.29 (30.12.2026)
+@$VER: Harper.guide 1.30 (30.12.2026)
 @author "Richard Gibbs"
 @(c) "Harper is by Automattic; licensed under the Apache License 2.0"
 @index Index
@@ -243,6 +243,9 @@
   An editor with a client for that protocol starts it and shows its
   findings while you type. It keeps its files in ENVARC:Harper/ and
   shares @{"your words" link Dictionary} with the other programs.
+
+  Ctrl-C ends it with ***Break and return code 20; with --stdio only
+  when the next input arrives or the input ends.
 
   It has been tested with scripted sessions only.
 @endnode

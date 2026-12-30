@@ -1206,7 +1206,7 @@ index 2f438990..44b7be5b 100644
              diagnostic_severity: DiagnosticSeverity::Hint,
              code_action_config: CodeActionConfig::default(),
 diff --git a/harper-ls/src/main.rs b/harper-ls/src/main.rs
-index 80a00baf..95cd0689 100644
+index 80a00baf..27c19916 100644
 --- a/harper-ls/src/main.rs
 +++ b/harper-ls/src/main.rs
 @@ -11,6 +11,7 @@ mod document_state;
@@ -1217,12 +1217,93 @@ index 80a00baf..95cd0689 100644
  mod pos_conv;
  
  use backend::Backend;
+@@ -33,10 +34,35 @@ struct Args {
+     stdio: bool,
+ }
+ 
++fn main() -> anyhow::Result<()> {
++    // Before the runtime starts: `--version`, `--help` and a wrong option end
++    // the process here, and no thread of the runtime is alive then.
++    let args = Args::parse();
++    platform::catch_break();
++    match run(args) {
++        Ok(false) => Ok(()),
++        // The runtime and its threads are gone: the program can end as an
++        // AmigaDOS command does on a break.
++        Ok(true) => {
++            eprintln!("***Break");
++            std::process::exit(20);
++        }
++        // An AmigaDOS command says what failed and returns 10.
++        #[cfg(target_os = "amigaos")]
++        Err(err) => {
++            eprintln!("harper-ls: {err}");
++            std::process::exit(10);
++        }
++        #[cfg(not(target_os = "amigaos"))]
++        Err(err) => Err(err),
++    }
++}
++
+ // Setting worker threads to four means the process will use about five threads total
+ // This is because worker threads do not include blocking threads
+ #[tokio::main(worker_threads = 1)]
+-async fn main() -> anyhow::Result<()> {
++/// Whether a break ended the server.
++async fn run(args: Args) -> anyhow::Result<bool> {
+     let subscriber = FmtSubscriber::builder()
+         .map_writer(move |_| stderr)
+         .with_ansi(false)
+@@ -45,22 +71,30 @@ async fn main() -> anyhow::Result<()> {
+ 
+     tracing::subscriber::set_global_default(subscriber)?;
+ 
+-    let args = Args::parse();
+     let config = Config::default();
+ 
+     let (service, socket) = LspService::new(|client| Backend::new(client, config));
+ 
+-    if args.stdio {
+-        let stdin = tokio::io::stdin();
+-        let stdout = tokio::io::stdout();
+-        Server::new(stdin, stdout, socket).serve(service).await;
+-    } else {
+-        let listener = TcpListener::bind(DEFAULT_ADDRESS).await.unwrap();
+-        println!("Listening on {DEFAULT_ADDRESS}");
+-        let (stream, _) = listener.accept().await.unwrap();
+-        let (read, write) = tokio::io::split(stream);
+-        Server::new(read, write, socket).serve(service).await;
+-    }
++    let serve = async {
++        if args.stdio {
++            let stdin = tokio::io::stdin();
++            let stdout = tokio::io::stdout();
++            Server::new(stdin, stdout, socket).serve(service).await;
++        } else {
++            // Another server may hold the address: a message, not a panic.
++            let listener = TcpListener::bind(DEFAULT_ADDRESS)
++                .await
++                .map_err(|err| anyhow::anyhow!("cannot listen on {DEFAULT_ADDRESS}: {err}"))?;
++            println!("Listening on {DEFAULT_ADDRESS}");
++            let (stream, _) = listener.accept().await?;
++            let (read, write) = tokio::io::split(stream);
++            Server::new(read, write, socket).serve(service).await;
++        }
++        anyhow::Ok(())
++    };
+ 
+-    Ok(())
++    tokio::select! {
++        ended = serve => ended.map(|()| false),
++        _ = platform::interrupted() => Ok(true),
++    }
+ }
 diff --git a/harper-ls/src/platform.rs b/harper-ls/src/platform.rs
 new file mode 100644
-index 00000000..bb8d95c2
+index 00000000..c792f0d6
 --- /dev/null
 +++ b/harper-ls/src/platform.rs
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,133 @@
 +//! Differences between the platforms `harper-ls` runs on.
 +//!
 +//! AmigaOS has no home directory: its settings and data are in
@@ -1316,3 +1397,43 @@ index 00000000..bb8d95c2
 +    env!("CARGO_PKG_VERSION"),
 +    "\0"
 +);
++
++/// Set by Ctrl-C.
++#[cfg(target_os = "amigaos")]
++static INTERRUPTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Ctrl-C on AmigaOS: the C library would end the program at once, and
++/// ending it while the runtime's threads live leaves it hanging. With this
++/// handler the break is only noted; [`interrupted`] reports it.
++#[cfg(target_os = "amigaos")]
++pub fn catch_break() {
++    unsafe extern "C" {
++        fn signal(number: i32, handler: extern "C" fn(i32)) -> isize;
++    }
++    const SIGINT: i32 = 2;
++
++    extern "C" fn on_break(_signal: i32) {
++        INTERRUPTED.store(true, std::sync::atomic::Ordering::SeqCst);
++    }
++
++    // SAFETY: the C library's signal() with a handler of the right type.
++    unsafe { signal(SIGINT, on_break) };
++}
++
++#[cfg(not(target_os = "amigaos"))]
++pub fn catch_break() {}
++
++/// Ends once Ctrl-C was pressed. Nothing wakes the server for a break, so
++/// it looks four times a second.
++#[cfg(target_os = "amigaos")]
++pub async fn interrupted() {
++    while !INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
++        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
++    }
++}
++
++/// Never ends: other systems end the program on Ctrl-C themselves.
++#[cfg(not(target_os = "amigaos"))]
++pub async fn interrupted() {
++    std::future::pending::<()>().await
++}
