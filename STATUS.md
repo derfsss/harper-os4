@@ -97,7 +97,6 @@ without the paths also with 1.15):
   Server Protocol; it is tested with scripted sessions only. Its commands
   that write files (add to dictionary, ignore lint, statistics) and
   `HarperOpen` are not tested.
-- `doc/THIRD-PARTY.txt` covers `harper-cli` only.
 - Not part of the port: `harper-wasm`, `harper-desktop`, `packages/` (browser
   and editor plugins) and `fuzz`.
 - 1.10 and later have not run on the X5000.

@@ -13,7 +13,7 @@ work offline: the dictionary and the language models are inside each program.
 
 ## Requirements
 
-- AmigaOS 4.1 Final Edition.
+- AmigaOS 4.1 Final Edition. The installer needs Update 3 or newer.
 - `clib4.library` 2.6 or newer in `LIBS:`.
 - About 70 MB on disk for each of `harper-cli` and `harper-ls`, 18 MB for
   `Harper`. About 170 MB of free memory while `harper-cli` or `harper-ls`
@@ -22,9 +22,14 @@ work offline: the dictionary and the language models are inside each program.
 
 ## Installation
 
-Copy `harper-cli` to a drawer in your command path, such as `C:`. Copy
-`Harper` and its icon to any drawer; put it in `SYS:WBStartup` to have it
-start with the system.
+Start `Install_Harper`. It asks for a drawer for `Harper` and the manual, puts
+`harper-cli` and, if you want it, `harper-ls` in `C:`, and can have `Harper`
+start with Workbench.
+
+By hand: copy `Harper`, its icon and `Harper.guide` to one drawer, and
+`harper-cli` and `harper-ls` to a drawer in your command path, such as `C:`.
+`Harper` reads its tool types from the icon in its own drawer, so leave it
+there; to start it with Workbench, add it in the WBStartup preferences.
 
 ## Use
 

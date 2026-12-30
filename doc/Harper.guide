@@ -1,5 +1,5 @@
 @database Harper.guide
-@$VER: Harper.guide 1.0 (29.12.2026)
+@$VER: Harper.guide 1.27 (30.12.2026)
 @author "Richard Gibbs"
 @(c) "Harper is by Automattic; licensed under the Apache License 2.0"
 @index Index
@@ -30,7 +30,7 @@
 
   @{b}Requirements@{ub}
 
-  - AmigaOS 4.1 Final Edition.
+  - AmigaOS 4.1 Final Edition. The installer needs Update 3 or newer.
   - clib4.library 2.6 or newer in LIBS:.
   - About 18 MB on disk for Harper, 70 MB for each of harper-cli and
     harper-ls.
@@ -39,10 +39,15 @@
 
   @{b}Installation@{ub}
 
-  Copy harper-cli to a drawer in your command path, such as C:.
+  Start Install_Harper. It asks for a drawer for Harper and this
+  manual, puts harper-cli and, if you want it, harper-ls in C:, and can
+  have Harper start with Workbench.
 
-  Copy Harper and its icon to any drawer. To have it start with the
-  system, put it in SYS:WBStartup.
+  By hand: copy Harper, its icon and this manual to one drawer, and
+  harper-cli and harper-ls to a drawer in your command path, such as
+  C:. Harper reads its tool types from the icon in its own drawer, so
+  leave it there; to start it with Workbench, add it in the WBStartup
+  preferences.
 @endnode
 
 @node Resident "Harper: the resident program"

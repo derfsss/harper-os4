@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes doc/THIRD-PARTY.txt: the licence texts of every crate linked into
-harper-cli for powerpc-unknown-amigaos. Run under Linux or WSL after a change
+harper-cli, harper-ls or Harper (resident/) for powerpc-unknown-amigaos. Run under Linux or WSL after a change
 of Cargo.lock.amigaos or of the patched crates:
 
     python3 tools/licences.py
@@ -41,8 +41,8 @@ def read(*path):
     return '\n'.join(l.rstrip() for l in text.strip().splitlines())
 
 
-def run(args):
-    done = subprocess.run(CARGO + args, cwd=harper, capture_output=True, text=True)
+def run(args, cwd=harper):
+    done = subprocess.run(CARGO + args, cwd=cwd, capture_output=True, text=True)
     if done.returncode:
         sys.exit(done.stderr)
     return done.stdout
@@ -76,11 +76,19 @@ def main():
     try:
         meta = json.loads(run(['metadata', '--locked', '--format-version', '1',
                                '--filter-platform', TARGET]))
-        tree = run(['tree', '--offline', '--locked', '-p', 'harper-cli', '-e', 'normal', '--target', TARGET,
-                    '--prefix', 'none', '-f', '{p}|{l}|{r}'])
+        tree = run(['tree', '--offline', '--locked', '-p', 'harper-cli', '-p', 'harper-ls', '-e', 'normal',
+                    '--target', TARGET, '--prefix', 'none', '-f', '{p}|{l}|{r}'])
     finally:
         shutil.move(keep, lock)
     where = {(p['name'], p['version']): os.path.dirname(p['manifest_path']) for p in meta['packages']}
+    # The resident program is a package of its own, with the lockfile
+    # tools/build.sh gives it.
+    resident = os.path.join(root, 'resident')
+    shutil.copy(os.path.join(root, 'Cargo.lock.amigaos'), os.path.join(resident, 'Cargo.lock'))
+    meta = json.loads(run(['metadata', '--format-version', '1', '--filter-platform', TARGET], resident))
+    tree += run(['tree', '--offline', '-e', 'normal', '--target', TARGET, '--prefix', 'none',
+                 '-f', '{p}|{l}|{r}'], resident)
+    where.update({(p['name'], p['version']): os.path.dirname(p['manifest_path']) for p in meta['packages']})
 
     texts, missing = {}, []
     for line in sorted(set(re.sub(r' \(\*\)$', '', l) for l in tree.splitlines() if l)):
@@ -88,8 +96,8 @@ def main():
         name, version = what.split()[:2]
         version = version[1:]
         d = where[name, version]
-        if d.startswith(harper):
-            continue  # Harper's own crates: the LICENSE of the package.
+        if d.startswith(harper) or d == resident:
+            continue  # Harper's own crates and the port's: the LICENSE of the package.
         got = [of(d, p, name + '-' + version) for p in licence.split(' AND ')]
         if None in got or not licence:
             missing.append(line)
