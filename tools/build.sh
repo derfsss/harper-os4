@@ -43,6 +43,16 @@ echo "== version: $HARPER_PORT_VERSION ($HARPER_BUILD_DATE)"
 toolchain="${RUST_TOOLCHAIN_AMIGA:-amigaos}"
 export AMIGA_GCC_IMAGE="${AMIGA_GCC_IMAGE:-clib4-dev:os4-gcc15}"
 echo "== toolchain: $toolchain, compiler image: $AMIGA_GCC_IMAGE"
+# The programs hold the names of source files (panic and assert messages).
+# Without this they would name this computer's folders and its user.
+maps="$HOME=/build $root=/harper-os4"
+for map in $maps; do
+    RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }--remap-path-prefix=$map"
+    cmaps="${cmaps:+$cmaps }-ffile-prefix-map=$map"
+done
+export RUSTFLAGS
+# As in cargo/amigaos.toml, which an environment variable replaces.
+export CFLAGS_powerpc_unknown_amigaos="${CFLAGS_powerpc_unknown_amigaos:--mcrt=clib4 -DHAVE_ENDIAN_H -maix-struct-return} $cmaps"
 
 [ -f harper/Cargo.toml ] && [ -x amigaos4/tools/ppc-amigaos-gcc ] || {
     echo "submodules missing: run git submodule update --init" >&2; exit 1; }
