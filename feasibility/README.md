@@ -106,7 +106,10 @@ QEMU with clib4.library 2.6 of OS4Depot, the A1222 with its own SPE build):
 | Memory, no file | 130 MB | 130 MB | 130 MB |
 | Memory, with the file | 105 MB | 105 MB | 105 MB |
 
-The QEMU lines without a figure were only run with the PC under load.
+The QEMU figures are from the build before the last one (the unfinished
+file had another name), taken with the PC quiet. The last build was only
+run there with the PC under load: 14.8 s and 5.1 s, and one of the three
+no-file runs showed 63 MB.
 
 `harper-warm serve`: the engine and an ARexx port in one process, driven by
 `amiga/serve2.rexx` (six texts, each checked twice; averages of 3 runs, the

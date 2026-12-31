@@ -34,8 +34,9 @@
   - clib4.library 2.6 or newer in LIBS:.
   - About 18 MB on disk for Harper, 70 MB for each of harper-cli and
     harper-ls.
-  - About 190 MB of free memory while Harper runs, about 170 MB for
-    harper-cli or harper-ls.
+  - 8 MB on disk for the dictionary file.
+  - About 150 MB of free memory at the first start and 110 MB after
+    it (Harper on an X5000).
 
   @{b}Installation@{ub}
 
@@ -62,7 +63,7 @@
 
       Run >NIL: Harper
 
-  It takes a while to load (about 20 seconds on QEMU). The first check
+  It takes a few seconds to load, longer the first time. The first check
   of a text takes a few seconds, later ones less than a second.
 
   While it runs you reach it in three ways:
@@ -239,7 +240,8 @@
   the program, or where the variable HARPER_DICTIONARY_FILE says:
   the installer names one file in Harper's drawer for all three.
   Set the variable to off for no file. The file can be deleted at
-  any time; it is made again.
+  any time; it is made again. A file of that name that is not a
+  dictionary file is left as it is.
 @endnode
 
 @node Server "harper-ls: the language server"

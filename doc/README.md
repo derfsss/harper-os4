@@ -16,8 +16,8 @@ work offline: the dictionary and the language models are inside each program.
 - AmigaOS 4.1 Final Edition. The installer needs Update 3 or newer.
 - `clib4.library` 2.6 or newer in `LIBS:`.
 - About 70 MB on disk for each of `harper-cli` and `harper-ls`, 18 MB for
-  `Harper`. About 170 MB of free memory while `harper-cli` or `harper-ls`
-  runs (measured with their Linux builds), 190 MB for `Harper` (on QEMU).
+  `Harper`, 8 MB for the dictionary file. About 150 MB of free memory at
+  the first start and 110 MB after it (`Harper` on an X5000).
   Tested on QEMU (AmigaOne) and, as versions 1.30 and 1.31, on an AmigaOne X5000.
 
 ## Installation
@@ -97,14 +97,15 @@ Settings, as tool types of its icon or arguments in a Shell: `DIALECT`,
 - `Harper`'s window shows characters outside ASCII as `?`; the check itself
   and the text copied back are right.
 - The program is large and takes a few seconds to start: checking a short
-  file takes about 9 seconds on an X5000.
+  file takes about 4 seconds on an X5000 (9 seconds the first time).
 - Output to a file or a pipe is written when 32 KB have collected and when
   the program ends.
 - At their first start the programs write `harper.dictionary` (8 MB) and
   read it at later starts, which is faster. It is kept beside the program, or
   where the variable `HARPER_DICTIONARY_FILE` says: the installer names one
   file in Harper's drawer for all three. Set the variable to `off` for no
-  file. The file can be deleted at any time; it is made again.
+  file. The file can be deleted at any time; it is made again. A file of
+  that name that is not a dictionary file is left as it is.
 
 ## The language server
 
