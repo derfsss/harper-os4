@@ -1185,10 +1185,10 @@ index 1e26bc93..9e423b4c 100644
  
 diff --git a/harper-core/src/spell/stored.rs b/harper-core/src/spell/stored.rs
 new file mode 100644
-index 00000000..daf8357f
+index 00000000..42fbb8b2
 --- /dev/null
 +++ b/harper-core/src/spell/stored.rs
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,244 @@
 +//! The curated dictionary kept in a file between runs.
 +//!
 +//! Making the curated [`FstDictionary`] means expanding the word list and
@@ -1349,13 +1349,15 @@ index 00000000..daf8357f
 +}
 +
 +/// Writes the file under another name first, so that a program that starts
-+/// meanwhile never reads half a file.
++/// meanwhile never reads half a file. The name is fixed: what a start that
++/// was broken off leaves is written over by the next. Two programs that
++/// write at once write the same bytes, and what is read is checked.
 +fn write(path: &PathBuf, bytes: &[u8]) {
 +    if let Some(drawer) = path.parent() {
 +        let _ = std::fs::create_dir_all(drawer);
 +    }
 +    let mut name = path.clone().into_os_string();
-+    name.push(format!(".{}.new", std::process::id()));
++    name.push(".new");
 +    let temporary = PathBuf::from(name);
 +    if std::fs::write(&temporary, bytes).is_err() {
 +        let _ = std::fs::remove_file(&temporary);

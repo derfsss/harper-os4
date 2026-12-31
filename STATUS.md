@@ -1,7 +1,7 @@
 # Status
 
 Released: 1.31 (2026-12-31), all three programs, built from tag `v1.31`; on
-GitHub, and uploaded to OS4Depot (utility/text/misc, waiting for the site).
+GitHub and on OS4Depot (utility/text/misc/harper.lha).
 What is on `main` after that tag is not released.
 Release 1.9 was withdrawn: its programs held folder names of the build PC.
 
