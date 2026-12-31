@@ -79,23 +79,33 @@ without the paths also with 1.15):
   dictionary in ISO 8859-1.
 - Its default files are in `ENVARC:Harper/`, shared with `harper-cli`.
 
-The dictionary file (branch `dict-cache`, not released; build 1.37 of
-2026-12-31 on QEMU with clib4.library 2.6 of OS4Depot). The first program
-that starts writes `harper.dictionary` (7,958,052 bytes) beside itself, or
-where the variable `HARPER_DICTIONARY_FILE` says; later starts read it.
+The dictionary file (branch `dict-cache`, not released; builds 1.37 and
+1.40 of 2026-12-31 on QEMU with clib4.library 2.6 of OS4Depot). The first
+program that starts writes `harper.dictionary` (7,958,052 bytes) beside
+itself, or where the variable `HARPER_DICTIONARY_FILE` says; later starts
+read it.
 
 - `harper-cli`: the 42 cases the same as the host build, once with the file
-  made by the first case and once with the file there from the start.
+  made by the first case and once with the file there from the start (both
+  builds).
 - `Harper`: `BATCH` (file made) and the ARexx session (file read) the same
   as the host build. `harper-ls`: the three sessions the same, the third
-  making the file.
-- The same output as the host build when: two programs start at once with
-  no file; the file is 5 bytes of other data (replaced); an unfinished
-  `harper.dictionary.new` is left behind (replaced); the variable names a
-  drawer that does not exist (made); the variable is `off` (no file).
-- A variable that names a volume that is not there raises no requester
-  (checked in a normal Shell with the probe `feasibility/harper-warm`).
-- harper-core's own tests on the PC with the change: 7743 passed, 0 failed.
+  making the file (1.37; `BATCH` also 1.40).
+- The same output as the host build, and the file as expected by its size
+  and time, when: two programs start at once with no file (one good file,
+  read by the next start); a file made by `harper-cli` is read by `Harper`
+  and by `harper-ls`; one byte of the file is changed (made again); an
+  unfinished `harper.dictionary.new` is left behind (replaced); the
+  variable names a drawer that does not exist (made), a path with spaces,
+  or is `off` (no file).
+- A file of that name that is not a dictionary file is left as it is
+  (1.40); an empty one or a damaged dictionary file is replaced. 1.37
+  replaced any file, also one protected against deletion: clib4 deletes
+  those.
+- A variable that names a volume that is not there raises no requester:
+  `harper-cli` (files in parallel and one by one), `Harper BATCH` and a
+  `harper-ls` session, started in a normal Shell (1.37).
+- harper-core's own tests on the PC with the change: 7744 passed, 0 failed.
 - Start-up of the engine, averages of 3 runs (`feasibility/README.md`):
   5.46 s to 2.50 s on the X5000, 13.36 s to 7.28 s on the A1222; memory
   130 MB to 105 MB. The A1222 ran it with its own SPE build of
