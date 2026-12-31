@@ -1,6 +1,8 @@
 # Status
 
-Released: 1.30 (2026-12-30), all three programs, built from tag `v1.30`.
+Released: 1.31 (2026-12-31), all three programs, built from tag `v1.31`; on
+GitHub, and uploaded to OS4Depot (utility/text/misc, waiting for the site).
+What is on `main` after that tag is not released.
 Release 1.9 was withdrawn: its programs held folder names of the build PC.
 
 Harper v3.4.0: `harper-cli`, `harper-ls` and the resident program `Harper`
@@ -103,10 +105,10 @@ without the paths also with 1.15):
   are not tested.
 - Not part of the port: `harper-wasm`, `harper-desktop`, `packages/` (browser
   and editor plugins) and `fuzz`.
-- On the X5000 1.30 ran from its installer (2026-12-30): one `lint`, the
-  ends of `harper-cli` and `harper-ls`, `Harper` from Workbench three times
-  with four ARexx commands. The comparisons with the host build ran on QEMU
-  only.
+- On the X5000 1.31 ran from its installer (2026-12-31): `harper-cli` on a
+  file, `harper-ls --version`, `Harper` started by Workbench after a
+  restart, its window and four ARexx commands. The comparisons with the
+  host build ran on QEMU only.
 - Started from the WBStartup preferences, `Harper`'s icon needs `DONOTWAIT`:
   without it Workbench stops and asks (QEMU, 2026-12-30).
 - `Harper` 1.30 on QEMU (2026-12-30): the hot key, `CX_POPKEY` with another

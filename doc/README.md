@@ -18,7 +18,7 @@ work offline: the dictionary and the language models are inside each program.
 - About 70 MB on disk for each of `harper-cli` and `harper-ls`, 18 MB for
   `Harper`. About 170 MB of free memory while `harper-cli` or `harper-ls`
   runs (measured with their Linux builds), 190 MB for `Harper` (on QEMU).
-  Tested on QEMU (AmigaOne) and, as version 1.30, on an AmigaOne X5000.
+  Tested on QEMU (AmigaOne) and, as versions 1.30 and 1.31, on an AmigaOne X5000.
 
 ## Installation
 
