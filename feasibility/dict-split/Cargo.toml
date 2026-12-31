@@ -1,0 +1,16 @@
+[package]
+name = "dict-split"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+harper-core = { path = "../../harper/harper-core" }
+fst = "0.4.7"
+bincode = { version = "2.0.1", features = ["serde"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+panic = "abort"
+strip = "debuginfo"

@@ -51,18 +51,45 @@ The engine held 184 MB on QEMU. The host was under load from other work
 during these runs.
 
 The dictionary in two parts, and the rest (2026-12-31, averages of 3 runs,
-`harper-warm` built with the fixed toolchain and OS4Depot's clib4 2.6):
+`harper-warm` built with the fixed toolchain and OS4Depot's clib4 2.6; the
+host column was taken with the PC idle):
 
 | Phase | QEMU | Host |
 |---|---|---|
-| Word list read and expanded (`MutableDictionary::curated`) | 8.41 s | 0.57 s |
-| Copied, sorted, FST built (`FstDictionary::curated`) | 5.82 s | 0.56 s |
-| Lint group | 3.37 s | 0.50 s |
-| First check (document and lints) | 1.59 s | 0.30 s |
+| Word list read and expanded (`MutableDictionary::curated`) | 8.41 s | 0.25 s |
+| Copied, sorted, FST built (`FstDictionary::curated`) | 5.82 s | 0.22 s |
+| Lint group | 3.37 s | 0.13 s |
+| First check (document and lints) | 1.59 s | 0.06 s |
 | In all, with the later checks | 19.98 s | not taken |
 
-A stored dictionary can replace at most the first two rows: 14.2 s of
-20.0 s on QEMU.
+`dict-split` takes the dictionary's steps one by one and tries a stored
+dictionary: the sorted list of words with their metadata written to a file
+(bincode), read back and made into a word map (QEMU, averages of 3 runs,
+138436 words):
+
+| Step | QEMU |
+|---|---|
+| Word list read and expanded | 5.63 s |
+| The word map copied | 0.71 s |
+| A list of words with their metadata | 0.89 s |
+| The list sorted | 0.44 s |
+| The FST built (2.5 MB) | 1.70 s |
+| A second word map made from the list | 1.27 s |
+| `FstDictionary::curated`, the five steps above together | 5.08 s |
+| The list encoded (5.5 MB) and written, once | 0.37 s |
+| Read from the file | 0.02 s |
+| The list decoded | 1.03 s |
+| A word map made from it | 1.27 s |
+
+- With the list and the FST stored, the dictionary is ready after 2.3 s in
+  place of 10.7 s. The lint group and the first check (5 s) stay.
+- The first word map is used for nothing but making the second, and stays in
+  memory.
+- A word's id is a hash that differs between the PC and PowerPC
+  (`harper`: 33f6a78d0fb53616 and 09396527be396a23), and the FST holds these
+  ids: the stored data has to be made on the Amiga, not when building.
+- One of the first three QEMU runs took 3.5 times as long with the PC under
+  load; that set was repeated.
 
 `harper-warm serve`: the engine and an ARexx port in one process, driven by
 `amiga/serve2.rexx` (six texts, each checked twice; averages of 3 runs, the
