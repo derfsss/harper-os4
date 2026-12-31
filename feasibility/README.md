@@ -50,6 +50,20 @@ command (rc 2).
 The engine held 184 MB on QEMU. The host was under load from other work
 during these runs.
 
+The dictionary in two parts, and the rest (2026-12-31, averages of 3 runs,
+`harper-warm` built with the fixed toolchain and OS4Depot's clib4 2.6):
+
+| Phase | QEMU | Host |
+|---|---|---|
+| Word list read and expanded (`MutableDictionary::curated`) | 8.41 s | 0.57 s |
+| Copied, sorted, FST built (`FstDictionary::curated`) | 5.82 s | 0.56 s |
+| Lint group | 3.37 s | 0.50 s |
+| First check (document and lints) | 1.59 s | 0.30 s |
+| In all, with the later checks | 19.98 s | not taken |
+
+A stored dictionary can replace at most the first two rows: 14.2 s of
+20.0 s on QEMU.
+
 `harper-warm serve`: the engine and an ARexx port in one process, driven by
 `amiga/serve2.rexx` (six texts, each checked twice; averages of 3 runs, the
 time the check took inside the server; the round trip seen by ARexx was at
