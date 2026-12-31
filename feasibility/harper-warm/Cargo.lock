@@ -2214,6 +2214,7 @@ name = "harper-core"
 version = "3.4.0"
 dependencies = [
  "ammonia",
+ "bincode",
  "bitflags",
  "blanket",
  "boxcar",
