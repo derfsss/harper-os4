@@ -233,6 +233,13 @@
 
   The program is large and takes a few seconds to start. To check
   often, use the @{"resident program" link Resident}.
+
+  At their first start the programs write harper.dictionary (8 MB)
+  and read it at later starts, which is faster. It is kept beside
+  the program, or where the variable HARPER_DICTIONARY_FILE says:
+  the installer names one file in Harper's drawer for all three.
+  Set the variable to off for no file. The file can be deleted at
+  any time; it is made again.
 @endnode
 
 @node Server "harper-ls: the language server"

@@ -100,6 +100,11 @@ Settings, as tool types of its icon or arguments in a Shell: `DIALECT`,
   file takes about 9 seconds on an X5000.
 - Output to a file or a pipe is written when 32 KB have collected and when
   the program ends.
+- At their first start the programs write `harper.dictionary` (8 MB) and
+  read it at later starts, which is faster. It is kept beside the program, or
+  where the variable `HARPER_DICTIONARY_FILE` says: the installer names one
+  file in Harper's drawer for all three. Set the variable to `off` for no
+  file. The file can be deleted at any time; it is made again.
 
 ## The language server
 

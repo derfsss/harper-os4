@@ -91,6 +91,23 @@ dictionary: the sorted list of words with their metadata written to a file
 - One of the first three QEMU runs took 3.5 times as long with the PC under
   load; that set was repeated.
 
+The dictionary file as built into harper-core (`spell/stored.rs`),
+`harper-warm` with one document, averages of 3 runs (2026-12-31; X5000 and
+QEMU with clib4.library 2.6 of OS4Depot, the A1222 with its own SPE build):
+
+| | X5000 | A1222 | QEMU |
+|---|---|---|---|
+| Dictionary, no file (built and written) | 3.71 s | 7.24 s | 10.98 s |
+| Dictionary, read from the file | 0.83 s | 1.33 s | 2.78 s |
+| Lint group, with the file | 1.00 s | 2.11 s | not taken |
+| First check, with the file (document and lints) | 0.42 s | 3.19 s | not taken |
+| In all, no file | 5.46 s | 13.36 s | not taken |
+| In all, with the file | 2.50 s | 7.28 s | not taken |
+| Memory, no file | 130 MB | 130 MB | 130 MB |
+| Memory, with the file | 105 MB | 105 MB | 105 MB |
+
+The QEMU lines without a figure were only run with the PC under load.
+
 `harper-warm serve`: the engine and an ARexx port in one process, driven by
 `amiga/serve2.rexx` (six texts, each checked twice; averages of 3 runs, the
 time the check took inside the server; the round trip seen by ARexx was at

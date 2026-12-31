@@ -84,4 +84,12 @@ word.
   work (it then ignores Ctrl-C too). harper-cli's handler only sets a flag
   once `platform::defer_break()` was called; `end_if_interrupted()` ends it.
 - A new Harper release: move the submodule, `tools/build.sh lock`, check that
-  the versions in `patches/` still match `Cargo.lock.amigaos`.
+  the versions in `patches/` still match `Cargo.lock.amigaos`. `lock` moves
+  many crates to newer versions: keep the old lockfile and add by hand only
+  what the patch needs (harper-core depends on `bincode`; `tools/build.sh
+  host` adds that line to upstream's `Cargo.lock` with `sed`).
+- The dictionary file (`harper-core/src/spell/stored.rs`): must be made on
+  the machine that reads it (word ids are hashes that differ between PC and
+  PowerPC); never under `ENVARC:` (ENV: copies it into RAM); an empty
+  variable reads as unset in clib4, so `off` turns it off; a DevHub run
+  hides the "Please insert volume" requester that `NoRequesters` prevents.
