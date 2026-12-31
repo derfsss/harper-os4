@@ -1054,6 +1054,383 @@ index 00000000..37a21ec1
 +        assert_eq!(console_bytes("\u{1f4e6}\u{4eba}"), b"??");
 +    }
 +}
+diff --git a/harper-core/Cargo.toml b/harper-core/Cargo.toml
+index f890df99..73305397 100644
+--- a/harper-core/Cargo.toml
++++ b/harper-core/Cargo.toml
+@@ -8,6 +8,7 @@ readme = "README.md"
+ repository = "https://github.com/automattic/harper"
+ 
+ [dependencies]
++bincode = { version = "2.0.1", default-features = false, features = ["std", "serde"] }
+ blanket = "0.4.0"
+ fst = "0.4.7"
+ hashbrown = { version = "0.16.1", features = ["serde"] }
+diff --git a/harper-core/src/spell/fst_dictionary.rs b/harper-core/src/spell/fst_dictionary.rs
+index f28df671..f9dd2b3b 100644
+--- a/harper-core/src/spell/fst_dictionary.rs
++++ b/harper-core/src/spell/fst_dictionary.rs
+@@ -26,7 +26,7 @@ const EXPECTED_DISTANCE: u8 = 3;
+ const TRANSPOSITION_COST_ONE: bool = true;
+ 
+ static DICT: LazyLock<Arc<FstDictionary>> =
+-    LazyLock::new(|| Arc::new((*MutableDictionary::curated()).clone().into()));
++    LazyLock::new(|| Arc::new(super::stored::curated()));
+ 
+ thread_local! {
+     // Builders are computationally expensive and do not depend on the word, so we store a
+@@ -54,10 +54,42 @@ impl FstDictionary {
+ 
+     /// Construct a new [`FstDictionary`] using a wordlist as a source.
+     /// This can be expensive, so only use this if fast fuzzy searches are worth it.
+-    pub fn new(mut words: Vec<(CharString, DictWordMetadata)>) -> Self {
++    pub fn new(words: Vec<(CharString, DictWordMetadata)>) -> Self {
++        Self::from_sorted(Self::sorted(words))
++    }
++
++    /// The words in the order the FST needs, each once.
++    pub(super) fn sorted(
++        mut words: Vec<(CharString, DictWordMetadata)>,
++    ) -> Vec<(CharString, DictWordMetadata)> {
+         words.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
+         words.dedup_by(|(a, _), (b, _)| a == b);
++        words
++    }
++
++    /// The bytes of the FST, for [`Self::from_stored`].
++    pub(super) fn fst_bytes(&self) -> &[u8] {
++        self.word_map.as_fst().as_bytes()
++    }
++
++    /// A dictionary from what [`Self::sorted`] and [`Self::fst_bytes`] gave
++    /// for it earlier. None if the bytes are no FST.
++    pub(super) fn from_stored(
++        words: Vec<(CharString, DictWordMetadata)>,
++        fst_bytes: Vec<u8>,
++    ) -> Option<Self> {
++        let word_map = FstMap::new(fst_bytes).ok()?;
++        let mut mutable_dict = MutableDictionary::new();
++        mutable_dict.extend_words(words);
+ 
++        Some(FstDictionary {
++            mutable_dict: Arc::new(mutable_dict),
++            word_map,
++        })
++    }
++
++    /// A dictionary from words that went through [`Self::sorted`].
++    pub(super) fn from_sorted(words: Vec<(CharString, DictWordMetadata)>) -> Self {
+         let mut builder = fst::MapBuilder::memory();
+         for (word_chars, _) in words.iter() {
+             let word = word_chars.iter().collect::<String>();
+@@ -66,10 +98,11 @@ impl FstDictionary {
+                 .expect("Insertion not in lexicographical order!");
+         }
+ 
++        let fst_bytes = builder.into_inner().unwrap();
++
+         let mut mutable_dict = MutableDictionary::new();
+-        mutable_dict.extend_words(words.iter().cloned());
++        mutable_dict.extend_words(words);
+ 
+-        let fst_bytes = builder.into_inner().unwrap();
+         let word_map = FstMap::new(fst_bytes).expect("Unable to build FST map.");
+ 
+         FstDictionary {
+diff --git a/harper-core/src/spell/mod.rs b/harper-core/src/spell/mod.rs
+index cd57f0c9..578bcdd7 100644
+--- a/harper-core/src/spell/mod.rs
++++ b/harper-core/src/spell/mod.rs
+@@ -19,6 +19,7 @@ mod fst_dictionary;
+ mod merged_dictionary;
+ mod mutable_dictionary;
+ mod rune;
++pub mod stored;
+ mod surrounding_words;
+ mod trie_dictionary;
+ mod word_id;
+diff --git a/harper-core/src/spell/mutable_dictionary.rs b/harper-core/src/spell/mutable_dictionary.rs
+index 1e26bc93..9e423b4c 100644
+--- a/harper-core/src/spell/mutable_dictionary.rs
++++ b/harper-core/src/spell/mutable_dictionary.rs
+@@ -57,6 +57,14 @@ impl MutableDictionary {
+         (*DICT).clone()
+     }
+ 
++    /// The words with their metadata, in the order they were added.
++    pub(super) fn into_words(self) -> Vec<(CharString, DictWordMetadata)> {
++        self.word_map
++            .into_iter()
++            .map(|entry| (entry.canonical_spelling, entry.metadata))
++            .collect()
++    }
++
+     /// Appends words to the dictionary.
+     /// It is significantly faster to append many words with one call than many
+     /// distinct calls to this function.
+@@ -273,13 +281,7 @@ impl Dictionary for MutableDictionary {
+ 
+ impl From<MutableDictionary> for FstDictionary {
+     fn from(dict: MutableDictionary) -> Self {
+-        let words = dict
+-            .word_map
+-            .into_iter()
+-            .map(|entry| (entry.canonical_spelling, entry.metadata))
+-            .collect();
+-
+-        FstDictionary::new(words)
++        FstDictionary::new(dict.into_words())
+     }
+ }
+ 
+diff --git a/harper-core/src/spell/stored.rs b/harper-core/src/spell/stored.rs
+new file mode 100644
+index 00000000..daf8357f
+--- /dev/null
++++ b/harper-core/src/spell/stored.rs
+@@ -0,0 +1,242 @@
++//! The curated dictionary kept in a file between runs.
++//!
++//! Making the curated [`FstDictionary`] means expanding the word list and
++//! building an FST, on every start. Where a file is named for it (see
++//! [`file`]), the result is written there once: the sorted words with their
++//! metadata, and the FST. Later starts read it back, which is several times
++//! faster. A file that is missing, of another build, cut short or damaged is
++//! made again, and every failure to read or write it is ignored: the
++//! dictionary is then built the usual way.
++//!
++//! Word IDs are hashes that differ between machines of another word size or
++//! byte order, so a file is only good where it was written.
++
++use std::hash::BuildHasher;
++use std::path::PathBuf;
++
++use foldhash::fast::FixedState;
++
++use super::dictionary::{ANNOTATIONS_STR, CURATED_DICT_STR};
++use super::{FstDictionary, MutableDictionary};
++use crate::{CharString, DictWordMetadata};
++
++/// The variable that names the file. Empty or `off`: no file is used.
++pub const FILE_VARIABLE: &str = "HARPER_DICTIONARY_FILE";
++
++const MAGIC: &[u8; 8] = b"HARPDIC1";
++/// Magic, fingerprint, length of the words, length of the FST, checksum.
++const HEADER: usize = 8 + 4 * 8;
++
++type Words = Vec<(CharString, DictWordMetadata)>;
++
++/// Where the dictionary is kept: what [`FILE_VARIABLE`] says, else on
++/// AmigaOS a file beside the program, else nowhere.
++///
++/// AmigaOS does not tell an empty variable from none, hence `off`.
++pub fn file() -> Option<PathBuf> {
++    if let Some(named) = std::env::var_os(FILE_VARIABLE).filter(|named| !named.is_empty()) {
++        return (named != "off").then(|| named.into());
++    }
++    if cfg!(target_os = "amigaos") {
++        Some("PROGDIR:harper.dictionary".into())
++    } else {
++        None
++    }
++}
++
++/// What a file must have been made from to be used: this dictionary, this
++/// version, this kind of machine.
++fn fingerprint() -> u64 {
++    FixedState::default().hash_one((
++        CURATED_DICT_STR,
++        ANNOTATIONS_STR,
++        env!("CARGO_PKG_VERSION"),
++        size_of::<usize>(),
++        cfg!(target_endian = "big"),
++    ))
++}
++
++fn checksum(words: &[u8], fst: &[u8]) -> u64 {
++    FixedState::default().hash_one((words, fst))
++}
++
++fn number(bytes: &[u8], index: usize) -> u64 {
++    let at = 8 + index * 8;
++    u64::from_be_bytes(bytes[at..at + 8].try_into().unwrap())
++}
++
++/// The dictionary from the file's bytes, if they are whole and of this build.
++fn decode(bytes: Vec<u8>) -> Option<FstDictionary> {
++    if bytes.len() < HEADER || &bytes[..8] != MAGIC || number(&bytes, 0) != fingerprint() {
++        return None;
++    }
++    let words_len = usize::try_from(number(&bytes, 1)).ok()?;
++    let fst_len = usize::try_from(number(&bytes, 2)).ok()?;
++    if bytes.len() - HEADER != words_len.checked_add(fst_len)? {
++        return None;
++    }
++    let (words, fst) = bytes[HEADER..].split_at(words_len);
++    if number(&bytes, 3) != checksum(words, fst) {
++        return None;
++    }
++    let (words, read): (Words, usize) =
++        bincode::serde::decode_from_slice(words, bincode::config::standard()).ok()?;
++    if read != words_len {
++        return None;
++    }
++    FstDictionary::from_stored(words, fst.to_vec())
++}
++
++/// The file's bytes for these sorted words and their FST.
++fn encode(words: &[u8], fst: &[u8]) -> Vec<u8> {
++    let mut bytes = Vec::with_capacity(HEADER + words.len() + fst.len());
++    bytes.extend_from_slice(MAGIC);
++    for number in [
++        fingerprint(),
++        words.len() as u64,
++        fst.len() as u64,
++        checksum(words, fst),
++    ] {
++        bytes.extend_from_slice(&number.to_be_bytes());
++    }
++    bytes.extend_from_slice(words);
++    bytes.extend_from_slice(fst);
++    bytes
++}
++
++/// While this lives, AmigaDOS asks the user for nothing: a file on a volume
++/// that is not there fails, where a "Please insert volume" requester would
++/// stop the program until it is answered.
++struct NoRequesters {
++    #[cfg(target_os = "amigaos")]
++    old: *mut std::ffi::c_void,
++}
++
++#[cfg(target_os = "amigaos")]
++mod dos {
++    use std::ffi::c_void;
++
++    unsafe extern "C" {
++        /// The interface of dos.library, which clib4 opens.
++        static IDOS: *mut *const c_void;
++    }
++
++    /// Offset in `struct DOSIFace` (SDK `interfaces/dos.h`).
++    const SET_PROC_WINDOW: usize = 892;
++
++    type SetProcWindow = unsafe extern "C" fn(*mut *const c_void, *const c_void) -> *mut c_void;
++
++    /// Sets where this process's requesters open (-1: nowhere) and gives
++    /// what it was.
++    pub fn set_proc_window(window: *const c_void) -> *mut c_void {
++        // SAFETY: IDOS points to an interface, whose first words up to its
++        // methods are laid out as the SDK header says.
++        unsafe {
++            if IDOS.is_null() {
++                return std::ptr::null_mut();
++            }
++            let method = *((IDOS as *const u8).add(SET_PROC_WINDOW) as *const SetProcWindow);
++            method(IDOS, window)
++        }
++    }
++}
++
++impl NoRequesters {
++    fn new() -> Self {
++        Self {
++            #[cfg(target_os = "amigaos")]
++            old: dos::set_proc_window(usize::MAX as *const std::ffi::c_void),
++        }
++    }
++}
++
++impl Drop for NoRequesters {
++    fn drop(&mut self) {
++        #[cfg(target_os = "amigaos")]
++        dos::set_proc_window(self.old);
++    }
++}
++
++/// Writes the file under another name first, so that a program that starts
++/// meanwhile never reads half a file.
++fn write(path: &PathBuf, bytes: &[u8]) {
++    if let Some(drawer) = path.parent() {
++        let _ = std::fs::create_dir_all(drawer);
++    }
++    let mut name = path.clone().into_os_string();
++    name.push(format!(".{}.new", std::process::id()));
++    let temporary = PathBuf::from(name);
++    if std::fs::write(&temporary, bytes).is_err() {
++        let _ = std::fs::remove_file(&temporary);
++        return;
++    }
++    if std::fs::rename(&temporary, path).is_err() {
++        // Where a rename does not replace a file.
++        let _ = std::fs::remove_file(path);
++        if std::fs::rename(&temporary, path).is_err() {
++            let _ = std::fs::remove_file(&temporary);
++        }
++    }
++}
++
++/// The curated dictionary: from its file where there is a good one, else
++/// built, and then written where a file is named.
++pub(super) fn curated() -> FstDictionary {
++    let Some(path) = file() else {
++        return (*MutableDictionary::curated()).clone().into();
++    };
++    let _quiet = NoRequesters::new();
++    if let Some(dictionary) = std::fs::read(&path).ok().and_then(decode) {
++        return dictionary;
++    }
++    // Built without the shared copy of the word map, which nothing else
++    // would use here.
++    let expanded = MutableDictionary::from_rune_files(CURATED_DICT_STR, ANNOTATIONS_STR)
++        .unwrap_or_else(|e| panic!("Failed to load curated dictionary: {}", e));
++    let words = FstDictionary::sorted(expanded.into_words());
++    let stored = bincode::serde::encode_to_vec(&words, bincode::config::standard()).ok();
++    let dictionary = FstDictionary::from_sorted(words);
++    if let Some(stored) = stored {
++        write(&path, &encode(&stored, dictionary.fst_bytes()));
++    }
++    dictionary
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::spell::Dictionary;
++
++    fn built() -> (Vec<u8>, FstDictionary) {
++        let expanded =
++            MutableDictionary::from_rune_files(CURATED_DICT_STR, ANNOTATIONS_STR).unwrap();
++        let words = FstDictionary::sorted(expanded.into_words());
++        let stored = bincode::serde::encode_to_vec(&words, bincode::config::standard()).unwrap();
++        let dictionary = FstDictionary::from_sorted(words);
++        (encode(&stored, dictionary.fst_bytes()), dictionary)
++    }
++
++    #[test]
++    fn a_stored_dictionary_is_the_curated_one() {
++        let (bytes, dictionary) = built();
++        let curated = FstDictionary::curated();
++        let read = decode(bytes).expect("a file just made is good");
++        for candidate in [&dictionary, &read] {
++            assert!(*candidate == *curated);
++            assert_eq!(candidate.fst_bytes(), curated.fst_bytes());
++            assert!(candidate.words_iter().eq(curated.words_iter()));
++        }
++    }
++
++    #[test]
++    fn a_damaged_file_is_refused() {
++        let (bytes, _) = built();
++        assert!(decode(bytes[..bytes.len() - 1].to_vec()).is_none());
++        assert!(decode(bytes[..HEADER - 1].to_vec()).is_none());
++        for at in [0, 8, 16, 24, 32, HEADER, bytes.len() / 2, bytes.len() - 1] {
++            let mut changed = bytes.clone();
++            changed[at] ^= 0x10;
++            assert!(decode(changed).is_none(), "a changed byte {at} went unnoticed");
++        }
++    }
++}
 diff --git a/harper-dictionary-wordlist/src/lib.rs b/harper-dictionary-wordlist/src/lib.rs
 index ff3466b5..afd092f2 100644
 --- a/harper-dictionary-wordlist/src/lib.rs

@@ -122,6 +122,8 @@ dev)
     ;;
 host)
     # The same compiler and Harper's own lockfile; none of the AmigaOS settings.
+    # harper-core's bincode (the stored dictionary) is not in Harper's lockfile.
+    sed -i '/^name = "harper-core"$/,/^\]$/ s/^ "ammonia",$/ "ammonia",\n "bincode",/' harper/Cargo.lock
     step "cargo build --release -p harper-cli -p harper-ls (host)"
     alive
     (cd harper && CARGO_TARGET_DIR="$out/host/target" cargo +amigaos build --locked --release -p harper-cli -p harper-ls)
