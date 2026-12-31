@@ -152,23 +152,36 @@ fn batch(options: &Options, path: &str) -> i32 {
     0
 }
 
+/// Ends the program. The crate's own library interfaces and classes are
+/// given back first, so that no open counts stay behind.
+fn end(code: i32) -> ! {
+    #[cfg(target_os = "amigaos")]
+    // SAFETY: called from main only, after every window, broker, ARexx host
+    // and application registration has been dropped; Harper has no other
+    // task.
+    unsafe {
+        amigaos4::library::close_own()
+    };
+    std::process::exit(code)
+}
+
 fn main() {
     let options = match options() {
         Ok(options) => options,
         Err(error) => {
             eprintln!("Harper: {error}");
-            std::process::exit(10);
+            end(10);
         }
     };
     if let Some(path) = &options.batch {
-        std::process::exit(batch(&options, path));
+        end(batch(&options, path));
     }
     #[cfg(target_os = "amigaos")]
-    std::process::exit(amiga::resident(&options));
+    end(amiga::resident(&options));
     #[cfg(not(target_os = "amigaos"))]
     {
         eprintln!("Harper: the resident program is for AmigaOS; here only BATCH=<file> works");
         eprintln!("{TEMPLATE}");
-        std::process::exit(10);
+        end(10);
     }
 }

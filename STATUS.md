@@ -117,6 +117,14 @@ without the paths also with 1.15):
   commodities.library does not take is reported and Harper runs without one.
   Started without an icon from Workbench its messages open a console that
   stays until it is closed; the tool type `QUIET` avoids it.
+- After `Harper` ends, no library or class is open more often than before
+  (QEMU, 2026-12-31: three Shell starts ended with `QUIT`, `BATCH`, the 48
+  ARexx commands, Ctrl-C). Up to 1.31 each run left one open count on
+  application, commodities, icon, rexxsyslib and intuition and on the
+  ReAction classes. The same after Exchange's Remove, and after a
+  Workbench start once its console is closed: what stays then (one count
+  each on workbench.library and space.gadget) also stays after any other
+  program started with `WBRun`.
 - `Harper` keeps the whole engine in memory; a cache of the dictionary on
   disk, to start faster, is not done.
 - Stack: `lint` used 72 KB of the main task's 1 MB on the X5000 (1.9); other
