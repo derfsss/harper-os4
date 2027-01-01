@@ -1,7 +1,7 @@
 # Status
 
-Released: 1.31 (2026-12-31), all three programs, built from tag `v1.31`; on
-GitHub and on OS4Depot (utility/text/misc/harper.lha).
+Released: 1.42 (2027-01-01), all three programs, built from tag `v1.42`; on
+GitHub. OS4Depot has 1.31 (utility/text/misc/harper.lha).
 What is on `main` after that tag is not released.
 Release 1.9 was withdrawn: its programs held folder names of the build PC.
 
@@ -79,8 +79,10 @@ without the paths also with 1.15):
   dictionary in ISO 8859-1.
 - Its default files are in `ENVARC:Harper/`, shared with `harper-cli`.
 
-The dictionary file (new in 1.42; tested as builds 1.37 and
-1.40 of 2026-12-31 on QEMU with clib4.library 2.6 of OS4Depot). The first
+The dictionary file (new in 1.42; builds 1.37 and 1.40 of 2026-12-31 and
+the release build 1.42 on QEMU with clib4.library 2.6 of OS4Depot; 1.42
+repeated every check below but the two programs at once, the changed byte
+and the timings). The first
 program that starts writes `harper.dictionary` (7,958,052 bytes) beside
 itself, or where the variable `HARPER_DICTIONARY_FILE` says; later starts
 read it.
@@ -138,6 +140,15 @@ read it.
   are not tested.
 - Not part of the port: `harper-wasm`, `harper-desktop`, `packages/` (browser
   and editor plugins) and `fuzz`.
+- 1.42 from its package (2027-01-01, clib4.library 2.6 of OS4Depot). QEMU:
+  update from 1.31 in a drawer with a space in its name (own words kept,
+  the variable set, the file made in the drawer and read by all three
+  programs), new installation, uninstall from the Shell (drawer, file and
+  variable gone; `harper-cli` and `harper-ls` stay in `C:` unless `REMOVE`
+  is given). X5000: installation, `harper-cli` on a file four times,
+  `Harper BATCH`, `harper-ls --version`, VERIFY, uninstall; outputs equal
+  the host build. The X5000's first restart with that library stopped
+  before the network started; after a second reset it ran. Cause not known.
 - On the X5000 1.31 ran from its installer (2026-12-31): `harper-cli` on a
   file, `harper-ls --version`, `Harper` started by Workbench after a
   restart, its window and four ARexx commands. The comparisons with the
