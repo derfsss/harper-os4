@@ -1,7 +1,7 @@
 # Status
 
 Released: 1.42 (2027-01-01), all three programs, built from tag `v1.42`; on
-GitHub. OS4Depot has 1.31 (utility/text/misc/harper.lha).
+GitHub and OS4Depot (utility/text/misc/harper.lha).
 What is on `main` after that tag is not released.
 Release 1.9 was withdrawn: its programs held folder names of the build PC.
 

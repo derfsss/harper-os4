@@ -7,7 +7,7 @@ which added `harper-ls`; then (user, 2026-12-29) the AmigaOS features:
 commodity and a window, built on rust-amigaos4-crate's branch
 `harper-features` (local, unpushed; merged with the user at the end). A
 dictionary cache comes after the features work. Public repo (user, 2026-12-30)
-derfsss/harper-os4. Released: 1.42 (GitHub; OS4Depot has 1.31). The user allowed the push of the
+derfsss/harper-os4. Released: 1.42 (GitHub and OS4Depot). The user allowed the push of the
 open-count fix (2026-12-31); every other push and each release needs their
 word.
 
