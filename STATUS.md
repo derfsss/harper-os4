@@ -79,7 +79,7 @@ without the paths also with 1.15):
   dictionary in ISO 8859-1.
 - Its default files are in `ENVARC:Harper/`, shared with `harper-cli`.
 
-The dictionary file (branch `dict-cache`, not released; builds 1.37 and
+The dictionary file (new in 1.42; tested as builds 1.37 and
 1.40 of 2026-12-31 on QEMU with clib4.library 2.6 of OS4Depot). The first
 program that starts writes `harper.dictionary` (7,958,052 bytes) beside
 itself, or where the variable `HARPER_DICTIONARY_FILE` says; later starts
@@ -118,7 +118,7 @@ read it.
 |---|---|
 | rustc returns structs of up to 8 bytes differently from ppc-amigaos-gcc. | Fix proposed: AmigaLabs/rust pull request 4. The default build still uses the `amigaos` toolchain and compiles the C code with `-maix-struct-return` (`cargo/amigaos.toml`) until the toolchain has the fix. |
 | clib4's `dirfd()` returns 0 for a stream from `opendir()` (derfsss/clib4 issue 225). Rust's std checks that descriptor, so a program without standard input aborts after reading a drawer. | `patches/rust-std-no-dirfd.patch` takes the call out of std; not yet proposed to AmigaLabs/rust. With the `amigaos` toolchain, `lint` of a drawer or a pattern needs an input stream. |
-| Start-up: in 1.31 Harper builds its dictionary on every start: `lint` of a 7-line file takes 9.1 s on the X5000 (1.9) and about 20 s on QEMU; the host build takes 0.7 s. | Branch `dict-cache` keeps the dictionary in a file: on the X5000 the same `lint` takes 9.08 s at the first start and 4.23 s after it; `Harper` holds 144 MB at the first start and 110 MB after it, 190 MB in 1.31 on QEMU (averages of 3 runs). The lint group and the first check are what is left (about 1.4 s of the engine's 2.5 s on the X5000). |
+| Start-up: in 1.31 Harper builds its dictionary on every start: `lint` of a 7-line file takes 9.1 s on the X5000 (1.9) and about 20 s on QEMU; the host build takes 0.7 s. | 1.42 keeps the dictionary in a file: on the X5000 the same `lint` takes 9.08 s at the first start and 4.23 s after it; `Harper` holds 144 MB at the first start and 110 MB after it, 190 MB in 1.31 on QEMU (averages of 3 runs). The lint group and the first check are what is left (about 1.4 s of the engine's 2.5 s on the X5000). |
 | The executables are 66 MB (`harper-cli`) and 71 MB (`harper-ls`): dictionary, models and 28 tree-sitter grammars. | Left as it is. |
 | In a report, a character that becomes more than one (`...` for an ellipsis, `->` for an arrow) moves the marks under the rest of that line to the left. | Open. |
 
