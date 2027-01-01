@@ -149,6 +149,16 @@ read it.
   `Harper BATCH`, `harper-ls --version`, VERIFY, uninstall; outputs equal
   the host build. The X5000's first restart with that library stopped
   before the network started; after a second reset it ran. Cause not known.
+- 1.42 from its package on an A1222 (2027-01-01), with that machine's own
+  SPE build of clib4.library (2.6 of 31.12.2026; the OS4Depot one cannot
+  be used there): installation from the Shell, the variable set, the file
+  made in the drawer and left alone by later starts; the 42 `harper-cli`
+  cases and `Harper BATCH` give the outputs of the QEMU run, byte for
+  byte; `harper-ls --version`, VERIFY, uninstall with `REMOVE 1,2` (drawer,
+  `C:` programs and variable gone). `harper-cli lint demo.md` takes
+  29.63 s at the first start and 19.94 s after it (averages of 3 runs).
+  Not tested there: the installer's window, `Harper`'s window and ARexx
+  port, a `harper-ls` session.
 - On the X5000 1.31 ran from its installer (2026-12-31): `harper-cli` on a
   file, `harper-ls --version`, `Harper` started by Workbench after a
   restart, its window and four ARexx commands. The comparisons with the
